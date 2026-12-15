@@ -132,6 +132,12 @@
   .totline{margin:10px 16px 0;display:flex;justify-content:space-between;align-items:center;background:#0b0b0b;color:#fff;border-radius:10px;padding:9px 12px;font-size:12.5px}
   .totline b{font-size:16px}
   .org{background:#0b0b0b;color:#fff}
+  .paso{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#17120a;flex:1}
+  .cancel{background:#fff;color:#dc2626;border:1.5px solid #fecaca}.cancel:hover{background:#fef2f2}
+  .m-foot .cancel{background:#dc2626;color:#fff;border:0}
+  .entregar{background:#16a34a;color:#fff}
+  .lock{font-size:12px;color:var(--muted);font-weight:700;margin-left:auto;align-self:center}
+  .ck.sinck{grid-template-columns:1fr 150px}
 
   /* ---------- ORGANIZAR PEDIDO (checklist con valores) ---------- */
   .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -160,7 +166,7 @@
   .pays button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
   .pays button.on{background:#0b0b0b;border-color:#0b0b0b;color:#fff}
   .m-lbl{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:14px}
-  @media(max-width:520px){.ck{grid-template-columns:auto 1fr}.ck .money-w{grid-column:2}}
+  @media(max-width:520px){.ck{grid-template-columns:auto 1fr}.ck .money-w{grid-column:2}.ck.sinck{grid-template-columns:1fr}.ck.sinck .money-w{grid-column:1}}
 
   /* ---------- IMPRESIÓN ---------- */
   #print{display:none}
@@ -216,7 +222,7 @@
   .rc-firmas div{flex:1;border-top:1.5px solid #0b0b0b;padding-top:5px;text-align:center}
   .rc-foot{margin-top:18px;text-align:center;font-size:10.5px;color:#6b6b6b;border-top:1.5px dashed #d6d3cc;padding-top:10px}
   .rc-foot b{display:block;color:#0b0b0b;font-size:14px;margin-bottom:2px}
-  .rc-stamp{position:absolute;right:30px;top:150px;transform:rotate(-12deg);border:3px solid var(--sc);color:var(--sc);font-weight:800;font-size:20px;letter-spacing:3px;padding:4px 14px;border-radius:8px;opacity:.75}
+  .rc-stamp{position:absolute;left:120px;bottom:62px;transform:rotate(-12deg);border:3px solid var(--sc);color:var(--sc);font-weight:800;font-size:20px;letter-spacing:3px;padding:4px 14px;border-radius:8px;opacity:.75}
   .rc-check{width:13px;height:13px;border:1.5px solid #0b0b0b;border-radius:3px;display:inline-block}
 </style>
 </head>
@@ -481,7 +487,6 @@ function pintarLista(){
   }
   $('list').innerHTML = V.map(function(p){
     var c = COLOR[p.estado] || '#6b6b6b';
-    var opts = CFG.estados.map(function(e){ return '<option'+(e===p.estado?' selected':'')+'>'+e+'</option>'; }).join('');
     var cel = String(p.celular||'').replace(/\D/g,'');
     if (cel.length === 10) cel = '57' + cel;
     return '<article class="ped'+(p.estado==='NUEVO'?' nuevo':'')+'" style="--c:'+c+'">'+
@@ -493,17 +498,45 @@ function pintarLista(){
       (p.nota?'<div class="note">📝 '+esc(p.nota)+'</div>':'')+
       (p.conValor?'<div class="totline"><span>'+p.empacados+'/'+p.items.length+' empacados'+(p.pago?' · '+esc(p.pago):'')+'</span><b>'+plata(totalPed(p))+'</b></div>':'')+
       '<div class="pf"><div class="meta"><span>'+esc(p.fecha)+'</span><span>'+p.unidades+' unid.</span></div>'+
-        '<button class="btn sm org" onclick="organizar(\''+p.numero+'\')">'+(p.conValor?'✎ Editar valores':'$ Organizar pedido')+'</button>'+
-        (SIGUE[p.estado]?'<button class="btn sm next" onclick="estado(\''+p.numero+'\',\''+SIGUE[p.estado]+'\')">'+SIGUE_TXT[p.estado]+' →</button>':'')+
-        '<select onchange="estado(\''+p.numero+'\',this.value)" title="Cambiar estado">'+opts+'</select>'+
-        '<button class="btn ghost sm" onclick="imprimir([\''+p.numero+'\'])" title="Imprimir recibo">🖨</button>'+
-        '<button class="btn ghost sm" onclick="reciboPDF(\''+p.numero+'\')" title="Recibo en PDF para mandar">📄 PDF</button>'+
-        (p.estado==='ENTREGADO'
-          ? (p.opinion ? '<span class="opi-st" title="Calificación del cliente">'+estrellasTxt(p.opinion)+'</span>'
-                       : '<button class="btn sm wa" onclick="mensajeOpinion(\''+p.numero+'\')" title="Pedirle la opinión al cliente">⭐ Pedir opinión</button>')
-          : '<button class="btn sm wa" onclick="mensaje(\''+p.numero+'\')" title="Mensaje de pedido listo para el cliente">💬 Mensaje</button>')+
+        acciones(p)+
       '</div></article>';
   }).join('');
+}
+
+/* =================== BOTONES SEGÚN EL ESTADO (flujo guiado) ===================
+   NUEVO → poner valores → EN PROCESO → empacar (checklist) → LISTO → factura + WhatsApp → ENTREGADO (cerrado) */
+function acciones(p){
+  var n = '\'' + p.numero + '\'';
+  var imp = '<button class="btn ghost sm" onclick="imprimir([' + n + '])" title="Imprimir">🖨</button>';
+  var cancelar = '<button class="btn sm cancel" onclick="preguntarCancelar(' + n + ')">Cancelar</button>';
+  if (p.estado === 'NUEVO')
+    return '<button class="btn sm paso" onclick="organizar(' + n + ',\'valores\')">$ Poner valores →</button>' + cancelar + imp;
+  if (p.estado === 'EN PROCESO')
+    return '<button class="btn sm paso" onclick="organizar(' + n + ',\'empacar\')">☑ Empacar →</button>' + cancelar + imp;
+  if (p.estado === 'LISTO')
+    return '<button class="btn sm paso" onclick="mensaje(' + n + ')">📄 Factura y WhatsApp</button>' +
+      '<button class="btn sm entregar" onclick="preguntarEntregado(' + n + ')">✓ Entregado</button>' + cancelar + imp;
+  if (p.estado === 'ENTREGADO')
+    return (p.opinion ? '<span class="opi-st" title="Calificación del cliente">' + estrellasTxt(p.opinion) + '</span>'
+                      : '<button class="btn sm wa" onclick="mensajeOpinion(' + n + ')">⭐ Pedir opinión</button>') +
+      '<button class="btn ghost sm" onclick="reciboPDF(' + n + ')">📄 PDF</button>' + imp + '<span class="lock">🔒 cerrado</span>';
+  return '<span class="lock">🔒 cancelado</span>';
+}
+
+/* Confirmación propia (en Apps Script confirm() no pregunta) */
+function preguntar(titulo, texto, boton, clase, fn){
+  ORG = null;
+  $('modal').innerHTML = '<div class="m-head"><div><b>' + titulo + '</b></div><button class="m-x" onclick="cerrarOrg()">✕</button></div>' +
+    '<div class="m-body"><p style="margin:6px 0 10px;line-height:1.5">' + texto + '</p></div>' +
+    '<div class="m-foot"><button class="btn ghost" onclick="cerrarOrg()">Volver</button><button class="btn ' + clase + '" id="btnSi">' + boton + '</button></div>';
+  $('btnSi').onclick = function(){ cerrarOrg(); fn(); };
+  $('scrim').classList.add('show'); $('modal').classList.add('show');
+}
+function preguntarCancelar(num){
+  preguntar('¿Cancelar ' + esc(num) + '?', 'El pedido queda <b>CANCELADO</b> y ya no se podrá modificar.', 'Sí, cancelar', 'cancel', function(){ estado(num, 'CANCELADO'); });
+}
+function preguntarEntregado(num){
+  preguntar('¿Ya entregaste ' + esc(num) + '?', 'El pedido queda <b>ENTREGADO</b> y cerrado: ya no se podrán cambiar valores ni estado. Después te sale el mensaje para pedirle la opinión.', '✓ Sí, entregado', 'entregar', function(){ estado(num, 'ENTREGADO'); });
 }
 
 /* =================== CAMBIAR ESTADO =================== */
@@ -532,26 +565,37 @@ function totalPed(p){ return Math.max(0, subtotalPed(p) - (Number(p.descuento)||
 
 /* =================== ORGANIZAR PEDIDO (checklist virtual con valores) =================== */
 var ORG = null;   // copia de trabajo: no toca DATA hasta guardar
-function organizar(numero){
+/* modo 'valores' (pedido NUEVO): solo precios, descuento y pago.
+   modo 'empacar' (EN PROCESO): solo el checklist; los valores se ven pero no se editan. */
+function organizar(numero, modo){
   var p = DATA.pedidos.filter(function(x){ return x.numero===numero; })[0];
   if (!p) return;
-  ORG = { numero:numero, pago:p.pago||'', descuento:p.descuento||0,
+  if (p.estado === 'ENTREGADO' || p.estado === 'CANCELADO') { toast('Pedido cerrado: ya no se modifica'); return; }
+  modo = modo || (p.estado === 'NUEVO' ? 'valores' : 'empacar');
+  var emp = modo === 'empacar';
+  ORG = { numero:numero, modo:modo, pago:p.pago||'', descuento:p.descuento||0,
           items:p.items.map(function(i){ return {valor:(i.valor===undefined?null:i.valor), ok:!!i.ok}; }) };
-  var h = '<div class="m-head"><div><b>Organizar '+esc(p.numero)+'</b><small>'+esc(p.cliente)+(p.area?' · '+esc(p.area):'')+' — marca lo que empacas y ponle el valor</small></div><button class="m-x" onclick="cerrarOrg()">✕</button></div><div class="m-body">';
+  var h = '<div class="m-head"><div><b>' + (emp ? '☑ Empacar ' : '$ Valores de ') + esc(p.numero) + '</b><small>' + esc(p.cliente) + (p.area?' · '+esc(p.area):'') +
+    (emp ? ' — marca cada producto cuando lo metas al paquete' : ' — ponle el valor a cada línea') + '</small></div><button class="m-x" onclick="cerrarOrg()">✕</button></div><div class="m-body">';
   p.items.forEach(function(i,k){
     var d = [descItem(i), i.detalle].filter(Boolean).join(' — ');
-    h += '<div class="ck" id="ck'+k+'"><input type="checkbox" '+(ORG.items[k].ok?'checked':'')+' onchange="ORG.items['+k+'].ok=this.checked;pintarOrg()">'+
+    var v = ORG.items[k].valor;
+    h += '<div class="ck' + (emp ? '' : ' sinck') + '" id="ck'+k+'">' +
+      (emp ? '<input type="checkbox" '+(ORG.items[k].ok?'checked':'')+' onchange="ORG.items['+k+'].ok=this.checked;pintarOrg()">' : '') +
       '<div><b>'+i.cantidad+' × '+esc(i.categoria)+'</b><small>'+esc(d)+'</small></div>'+
-      '<div class="money-w"><div class="money"><span>$</span><input inputmode="numeric" placeholder="Valor" value="'+(ORG.items[k].valor!==null?Number(ORG.items[k].valor).toLocaleString('es-CO'):'')+'" oninput="valorLinea('+k+',this)"></div>'+
-      '<div class="unit" id="un'+k+'"></div></div></div>';
+      (emp ? '<div class="money-w" style="text-align:right;font-weight:800">' + plata(v) + '<div class="unit" id="un'+k+'"></div></div>'
+           : '<div class="money-w"><div class="money"><span>$</span><input inputmode="numeric" placeholder="Valor" value="'+(v!==null?Number(v).toLocaleString('es-CO'):'')+'" oninput="valorLinea('+k+',this)"></div><div class="unit" id="un'+k+'"></div></div>') +
+      '</div>';
   });
-  h += '<div class="m-sum"><span>Subtotal</span><b id="oSub" style="text-align:right"></b>'+
-    '<span>Descuento</span><div class="money"><span>$</span><input inputmode="numeric" placeholder="0" value="'+(ORG.descuento?Number(ORG.descuento).toLocaleString('es-CO'):'')+'" oninput="ORG.descuento=num(this.value)||0;fmt(this);pintarOrg()"></div>'+
-    '<div class="tt"><span>TOTAL</span><span id="oTot"></span></div></div>'+
-    '<div class="m-lbl">Forma de pago</div><div class="pays" id="pays"></div>'+
-    '<div class="hint" style="font-size:12px;color:var(--muted)">El valor es el de la LÍNEA completa: si son 4 vidrios por $40.000, escribe 40.000 (el unitario lo saca solo).</div>'+
-    '</div><div class="m-foot"><button class="btn ghost" onclick="guardarOrg(\'\')" id="oG">Guardar</button><button class="btn ghost" onclick="guardarOrg(\'imprimir\')" id="oGI">🖨 Guardar e imprimir</button>'+
-    '<button class="btn main" style="flex-basis:100%" onclick="guardarOrg(\'listo\')" id="oGL">✅ Pedido listo · avisar al cliente</button></div>';
+  h += '<div class="m-sum"><span>Subtotal</span><b id="oSub" style="text-align:right"></b>' +
+    (emp ? '<span>Descuento</span><b style="text-align:right">' + (ORG.descuento ? '− ' + plata(ORG.descuento) : '$0') + '</b>'
+         : '<span>Descuento</span><div class="money"><span>$</span><input inputmode="numeric" placeholder="0" value="'+(ORG.descuento?Number(ORG.descuento).toLocaleString('es-CO'):'')+'" oninput="ORG.descuento=num(this.value)||0;fmt(this);pintarOrg()"></div>') +
+    '<div class="tt"><span>TOTAL</span><span id="oTot"></span></div></div>' +
+    (emp ? '<div class="hint" style="font-size:12.5px;color:var(--muted);margin-top:8px">Pago: <b>' + esc(ORG.pago || 'sin definir') + '</b> · ¿Un valor quedó mal? <a href="#" onclick="organizar(\'' + p.numero + '\',\'valores\');return false">Corregir valores</a></div>'
+         : '<div class="m-lbl">Forma de pago</div><div class="pays" id="pays"></div>' +
+           '<div class="hint" style="font-size:12px;color:var(--muted)">El valor es el de la LÍNEA completa: si son 4 vidrios por $40.000, escribe 40.000 (el unitario lo saca solo).</div>') +
+    '</div><div class="m-foot"><button class="btn main" style="flex-basis:100%" onclick="guardarOrg()" id="oG">' +
+    (emp ? 'Guardar' : (p.estado === 'NUEVO' ? 'Guardar valores →' : 'Guardar valores')) + '</button></div>';
   $('modal').innerHTML = h;
   $('scrim').classList.add('show'); $('modal').classList.add('show');
   pintarOrg();
@@ -569,6 +613,11 @@ function pintarOrg(){
   });
   $('oSub').textContent = plata(sub);
   $('oTot').textContent = plata(Math.max(0, sub - (ORG.descuento||0)));
+  if (ORG.modo === 'empacar') {
+    var hechos = ORG.items.filter(function(i){ return i.ok; }).length;
+    $('oG').textContent = hechos === ORG.items.length ? '✅ Guardar · pedido listo' : 'Guardar (' + hechos + '/' + ORG.items.length + ' empacados)';
+    return;
+  }
   $('pays').innerHTML = (CFG.pagos||[]).map(function(f){
     return '<button class="'+(ORG.pago===f?'on':'')+'" onclick="ORG.pago=(ORG.pago===\''+f+'\'?\'\':\''+f+'\');pintarOrg()">'+f+'</button>';
   }).join('');
@@ -576,17 +625,17 @@ function pintarOrg(){
 function cerrarOrg(){ $('scrim').classList.remove('show'); $('modal').classList.remove('show'); ORG = null; }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && $('modal').classList.contains('show')) cerrarOrg(); });
 
-/* despues: '' = solo guardar · 'imprimir' = guardar y sacar recibo · 'listo' = guardar, marcar LISTO y armar el mensaje */
-function guardarOrg(despues){
+/* Valores: guarda y, si el pedido era NUEVO, pasa a EN PROCESO.
+   Empacar: guarda el checklist y, si todo quedó marcado, pasa a LISTO y abre la factura + WhatsApp. */
+function guardarOrg(){
   if (!ORG) return;
   var faltan = ORG.items.filter(function(i){ return i.valor === null; }).length;
-  if (despues && faltan) { toast('Falta el valor de ' + faltan + ' producto(s)'); return; }
-  if (despues === 'listo') {
-    var sinEmpacar = ORG.items.filter(function(i){ return !i.ok; }).length;
-    if (sinEmpacar) { toast('Te falta marcar ' + sinEmpacar + ' producto(s) como empacado'); return; }
-  }
+  if (faltan) { toast('Falta el valor de ' + faltan + ' producto(s)'); return; }
+  if (ORG.modo === 'valores' && !ORG.pago) { toast('Escoge la forma de pago'); return; }
+  var completo = ORG.items.every(function(i){ return i.ok; });
+  var despues = ORG.modo === 'empacar' ? (completo ? 'listo' : '') : 'proceso';
   var envio = JSON.parse(JSON.stringify(ORG));
-  var bots = ['oG','oGI','oGL'].map($);
+  var bots = [$('oG')];
   bots.forEach(function(b){ b.disabled = true; });
   srv('guardarValores', [CLAVE, envio.numero, envio], function(){
     var p = DATA.pedidos.filter(function(x){ return x.numero===envio.numero; })[0];
@@ -594,7 +643,7 @@ function guardarOrg(despues){
     p.conValor = 0; p.empacados = 0;
     envio.items.forEach(function(it,k){ p.items[k].valor = it.valor; p.items[k].ok = it.ok; if (it.valor!==null) p.conValor++; if (it.ok) p.empacados++; });
     cerrarOrg(); pintarTodo(); toast(envio.numero + ' guardado · ' + plata(totalPed(p)));
-    if (despues === 'imprimir') imprimir([envio.numero]);
+    if (despues === 'proceso' && p.estado === 'NUEVO') estado(envio.numero, 'EN PROCESO', function(){});
     if (despues === 'listo') estado(envio.numero, 'LISTO', function(){ mensaje(envio.numero); });
   }, function(msg){
     bots.forEach(function(b){ b.disabled = false; });
@@ -756,7 +805,7 @@ function reciboPDF(numero){
     var caja = { remove: function(){} };
     html2pdf().set({
       margin: [6, 6, 6, 6], filename: nombre, image: {type:'jpeg', quality:0.96},
-      html2canvas: {scale:2, backgroundColor:'#ffffff'}, jsPDF: {unit:'mm', format:'a4', orientation:'portrait'}
+      html2canvas: {scale:2, backgroundColor:'#ffffff', scrollX:0, scrollY:0}, jsPDF: {unit:'mm', format:'a4', orientation:'portrait'}
     }).from(htmlPDF(p)).outputPdf('blob').then(function(blob){
       caja.remove();
       var archivo = null; try { archivo = new File([blob], nombre, {type:'application/pdf'}); } catch(e) {}
@@ -814,6 +863,7 @@ function demo(fn, args, ok, fail){
   DEMO.forEach(function(p){ if (p.numero==='P-0002') p.opinion = 5; if (p.estado==='ENTREGADO' && !p.opinion) p.linkOpinion = 'https://TU-USUARIO.github.io/black-box-store/?opinar='+p.numero+'&c=demo1234'; });
   if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
   if (fn === 'guardarValores') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pago=args[2].pago; p.descuento=args[2].descuento; args[2].items.forEach(function(it,k){ p.items[k].valor=it.valor; p.items[k].ok=it.ok; }); } }); return ok({ok:true}); }
+  if ((fn === 'cambiarEstado' || fn === 'guardarValores') && DEMO.some(function(p){ return p.numero===args[1] && (p.estado==='ENTREGADO' || p.estado==='CANCELADO'); })) return fail('El pedido ' + args[1] + ' ya está cerrado y no se puede modificar.');
   if (fn === 'cambiarEstado') { DEMO.forEach(function(p){ if (p.numero===args[1]) p.estado=args[2]; }); return ok({ok:true, linkOpinion: args[2]==='ENTREGADO' ? 'https://TU-USUARIO.github.io/black-box-store/?opinar='+args[1]+'&c=demo1234' : undefined}); }
   if (fn === 'verOcultarOpinion') return ok({ok:true});
 }
