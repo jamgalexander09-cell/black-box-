@@ -64,6 +64,25 @@
   .sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:30px 2px 12px}
   .sec-title h2{font-size:17px;margin:0}
   .sec-title small{color:var(--muted)}
+  /* ---------- OPINIONES ---------- */
+  .opis-top{display:flex;align-items:center;gap:16px;background:var(--navy);color:#fff;border-radius:var(--r);padding:18px 20px;margin-bottom:12px;position:relative;overflow:hidden}
+  .opis-top::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,74,.35),transparent 70%)}
+  .opis-top .big{font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1}
+  .opis-top small{opacity:.7;font-size:12.5px;display:block;margin-top:3px}
+  .st{color:var(--accent);letter-spacing:1px;white-space:nowrap}
+  .st i{font-style:normal;color:#d6d3cc}
+  .opis-top .st i{color:rgba(255,255,255,.25)}
+  .opis-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .opi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+  .opi p{margin:8px 0 10px;font-size:14px;line-height:1.45;color:#2a2a2a}
+  .opi .who{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .opi .av{width:28px;height:28px;border-radius:50%;background:var(--navy);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:12px}
+  .opi .who b{color:var(--ink)}
+  .rate{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
+  .rate button{border:0;background:none;cursor:pointer;font-size:44px;line-height:1;color:#d6d3cc;padding:2px;transition:transform .12s,color .12s}
+  .rate button.on{color:var(--accent)}
+  .rate button:hover{transform:scale(1.12)}
+  .rate-lbl{text-align:center;font-weight:800;min-height:22px;color:var(--ink)}
   .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
   .tip{background:var(--card);border:1px dashed #d6d3cc;border-radius:14px;padding:14px;font-size:13.5px;color:#3a3a3a;display:flex;gap:10px}
   .tip svg{flex:none}
@@ -187,6 +206,12 @@
 
 <main class="wrap">
   <div class="grid" id="grid"></div>
+
+  <section id="opis" hidden>
+    <div class="sec-title"><h2>Lo que dicen nuestros clientes</h2><small id="opisSub"></small></div>
+    <div class="opis-top"><div class="big" id="opisProm">5.0</div><div><div class="st" id="opisSt"></div><small id="opisTot"></small></div></div>
+    <div class="opis-list" id="opisList"></div>
+  </section>
 
   <div class="sec-title"><h2>¿No sabes el modelo de tu celular?</h2></div>
   <div class="tips">
@@ -312,6 +337,83 @@ document.title = 'Pedidos · ' + CFG.negocio;
 if (!EN_GAS && !CON_API) $('demo').hidden = false;
 
 /* Titular: la segunda línea va cambiando de frase (cortas para que no salten de renglón en el celular) */
+/* =================== LLAMADAS (Apps Script, GitHub o vista de prueba) =================== */
+function llamar(fn, args, ok, fail){
+  fail = fail || function(){};
+  if (EN_GAS) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(fail); r[fn].apply(r, args); }
+  else if (CON_API) api(fn, args, ok, fail);
+  else setTimeout(function(){ demoTienda(fn, args, ok, fail); }, 300);
+}
+function demoTienda(fn, args, ok, fail){
+  if (fn === 'listarOpiniones') return ok({total:3, promedio:4.7, opiniones:[
+    {cliente:'Laura G.', estrellas:5, comentario:'Me llegó el vidrio exacto para mi 15 Pro, súper rápido.', fecha:'14/12/2026'},
+    {cliente:'Andrés R.', estrellas:5, comentario:'El estuche MagSafe quedó perfecto. Muy recomendado.', fecha:'12/12/2026'},
+    {cliente:'Camila T.', estrellas:4, comentario:'Buen precio y me avisaron apenas estuvo listo.', fecha:'10/12/2026'}]});
+  if (fn === 'infoOpinion') return ok({numero:args[0], nombre:'Laura', yaOpino:false, entregado:true});
+  if (fn === 'guardarOpinion') return ok({ok:true});
+  fail({message:'demo'});
+}
+
+/* =================== CENTRO DE OPINIONES =================== */
+function estrellas(n){ var s=''; for (var i=1;i<=5;i++) s += i <= Math.round(n) ? '★' : '<i>★</i>'; return s; }
+function cargarOpiniones(){
+  llamar('listarOpiniones', [], function(r){
+    if (!r || !r.total) { $('opis').hidden = true; return; }
+    $('opis').hidden = false;
+    $('opisProm').textContent = Number(r.promedio).toFixed(1);
+    $('opisSt').innerHTML = estrellas(r.promedio);
+    $('opisTot').textContent = r.total + (r.total === 1 ? ' opinión de clientes reales' : ' opiniones de clientes reales');
+    $('opisList').innerHTML = r.opiniones.map(function(o){
+      return '<div class="opi"><div class="st">'+estrellas(o.estrellas)+'</div>'+(o.comentario?'<p>'+esc(o.comentario)+'</p>':'<p style="color:var(--muted)">Calificó sin comentario.</p>')+
+        '<div class="who"><span class="av">'+esc(o.cliente.charAt(0))+'</span><b>'+esc(o.cliente)+'</b> · '+esc(o.fecha)+'</div></div>';
+    }).join('');
+  });
+}
+cargarOpiniones();
+
+/* =================== CALIFICAR (link personal ?opinar=P-0006&c=xxxx) =================== */
+var OPI = null, ETIQ = ['', 'Malo', 'Regular', 'Bien', 'Muy bien', '¡Excelente!'];
+abrirCalificacion();
+function abrirCalificacion(){
+  var num = CFG.opinar, cod = CFG.codigo;
+  if (!num) { try { var q = new URLSearchParams(location.search); num = q.get('opinar'); cod = q.get('c'); } catch(e) {} }
+  if (!num) return;
+  llamar('infoOpinion', [num, cod], function(r){
+    OPI = {numero:r.numero, codigo:cod, estrellas:0};
+    if (r.yaOpino) return abrirHoja(gracias('¡Ya nos dejaste tu opinión!', 'Gracias, ' + esc(r.nombre) + '. Tu opinión del pedido ' + esc(r.numero) + ' ya está guardada.'));
+    if (!r.entregado) return abrirHoja(gracias('Aún no está entregado', 'Podrás calificar el pedido ' + esc(r.numero) + ' cuando lo recibas. Guarda este link.'));
+    abrirHoja('<div class="sh-head"><div class="ill" style="--tint:#141414"><svg viewBox="0 0 24 24" width="28" height="28" fill="#c9a24a"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></div>'+
+      '<div><b>Hola ' + esc(r.nombre) + ' 👋</b><small>¿Cómo te fue con tu pedido ' + esc(r.numero) + '?</small></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✕</button></div>'+
+      '<div class="sh-body"><div class="rate" id="rate">' + [1,2,3,4,5].map(function(n){ return '<button type="button" onclick="calificar(' + n + ')" aria-label="' + n + ' estrellas">★</button>'; }).join('') + '</div>'+
+      '<div class="rate-lbl" id="rateLbl">Toca las estrellas</div>'+
+      '<div class="field" style="margin-top:16px"><label>Cuéntanos <em>(opcional)</em></label><textarea class="in" id="opiTxt" maxlength="400" placeholder="¿Qué tal el producto, la atención, el tiempo de entrega?"></textarea>'+
+      '<div class="hint">Se publica en la tienda con tu nombre y la inicial de tu apellido.</div></div></div>'+
+      '<div class="sh-foot"><button class="btn main" id="btnOpi" onclick="enviarOpinion()">Enviar mi opinión</button></div>');
+  }, function(err){
+    abrirHoja(gracias('Link no válido', esc((err && err.message) || 'No pudimos abrir este link de opinión.')));
+  });
+}
+function gracias(titulo, texto){
+  return '<div class="sh-body"><div class="done"><div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="#c9a24a"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></div>'+
+    '<h3>' + titulo + '</h3><p>' + texto + '</p><button class="btn ghost" style="width:100%" onclick="cerrar()">Ver la tienda</button></div></div>';
+}
+function calificar(n){
+  OPI.estrellas = n;
+  [].forEach.call(document.querySelectorAll('#rate button'), function(b, i){ b.classList.toggle('on', i < n); });
+  $('rateLbl').textContent = ETIQ[n];
+}
+function enviarOpinion(){
+  if (!OPI || !OPI.estrellas) { toast('Toca las estrellas para calificar'); return; }
+  var b = $('btnOpi'); b.disabled = true; b.textContent = 'Enviando...';
+  llamar('guardarOpinion', [{numero:OPI.numero, codigo:OPI.codigo, estrellas:OPI.estrellas, comentario:$('opiTxt').value.trim()}], function(){
+    abrirHoja(gracias('¡Gracias por tu opinión!', 'Nos ayuda muchísimo a mejorar y a que más gente confíe en nosotros.'));
+    cargarOpiniones();
+  }, function(err){
+    b.disabled = false; b.textContent = 'Enviar mi opinión';
+    toast((err && err.message) || 'No se pudo enviar');
+  });
+}
+
 var FRASES = ['en 1 minuto.', 'desde tu puesto.', 'sin filas ni vueltas.', 'con el modelo exacto.', 'y te avisamos.'];
 (function(){
   var i = 0, el = $('frase');

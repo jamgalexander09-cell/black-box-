@@ -123,6 +123,10 @@
   .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,150%);background:var(--navy);color:#fff;padding:11px 16px;border-radius:12px;z-index:50;font-size:14px;font-weight:600;transition:transform .25s;box-shadow:var(--shadow)}
   .toast.show{transform:translate(-50%,0)}
   .hidden{display:none!important}
+  .opi-st{color:#c9a24a;letter-spacing:1px;font-size:15px;white-space:nowrap;align-self:center}
+  .op-row{display:flex;gap:12px;align-items:center;padding:11px 18px;border-top:1px solid var(--line);font-size:13px}
+  .op-row .op-txt{flex:1;color:#3a3a3a;line-height:1.4}
+  .op-row.off{opacity:.45}
   .it.ok .q{background:#dcfce7;color:#166534}
   .it .val{font-weight:800;font-size:13px;white-space:nowrap;align-self:center}
   .totline{margin:10px 16px 0;display:flex;justify-content:space-between;align-items:center;background:#0b0b0b;color:#fff;border-radius:10px;padding:9px 12px;font-size:12.5px}
@@ -257,6 +261,15 @@
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
       </summary>
       <div id="shopBody"></div>
+    </details>
+
+    <details class="shop" id="opis">
+      <summary>
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="#c9a24a"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></span>
+        <span><b>Opiniones de clientes</b><small id="opisSub"></small></span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div id="opisBody"></div>
     </details>
 
     <div class="bar">
@@ -394,7 +407,7 @@ function visibles(){ return DATA.pedidos.filter(function(p){ return enRango(p) &
 function setFiltro(f){ filtro = f; pintarTodo(); }
 
 /* =================== PINTAR =================== */
-function pintarTodo(){ pintarKpis(); pintarTabs(); pintarCompras(); pintarLista(); }
+function pintarTodo(){ pintarKpis(); pintarTabs(); pintarCompras(); pintarOpis(); pintarLista(); }
 
 function pintarKpis(){
   var P = DATA.pedidos, cuenta = {};
@@ -484,7 +497,11 @@ function pintarLista(){
         (SIGUE[p.estado]?'<button class="btn sm next" onclick="estado(\''+p.numero+'\',\''+SIGUE[p.estado]+'\')">'+SIGUE_TXT[p.estado]+' →</button>':'')+
         '<select onchange="estado(\''+p.numero+'\',this.value)" title="Cambiar estado">'+opts+'</select>'+
         '<button class="btn ghost sm" onclick="imprimir([\''+p.numero+'\'])" title="Imprimir recibo">🖨</button>'+
-        '<button class="btn sm wa" onclick="mensaje(\''+p.numero+'\')" title="Mensaje de pedido listo para el cliente">💬 Mensaje</button>'+
+        '<button class="btn ghost sm" onclick="reciboPDF(\''+p.numero+'\')" title="Recibo en PDF para mandar">📄 PDF</button>'+
+        (p.estado==='ENTREGADO'
+          ? (p.opinion ? '<span class="opi-st" title="Calificación del cliente">'+estrellasTxt(p.opinion)+'</span>'
+                       : '<button class="btn sm wa" onclick="mensajeOpinion(\''+p.numero+'\')" title="Pedirle la opinión al cliente">⭐ Pedir opinión</button>')
+          : '<button class="btn sm wa" onclick="mensaje(\''+p.numero+'\')" title="Mensaje de pedido listo para el cliente">💬 Mensaje</button>')+
       '</div></article>';
   }).join('');
 }
@@ -496,10 +513,12 @@ function estado(num, est, luego){
   if (p.estado === est) { if (luego) luego(); return; }
   var antes = p.estado;
   p.estado = est; pintarTodo();   // se ve al instante; si falla, se devuelve
-  srv('cambiarEstado', [CLAVE, num, est], function(){
+  srv('cambiarEstado', [CLAVE, num, est], function(r){
     toast(num + ' → ' + est);
+    if (r && r.linkOpinion) p.linkOpinion = r.linkOpinion;
     if (luego) luego();
     else if (est === 'LISTO') mensaje(num);   // al quedar listo, te deja el mensaje para el cliente
+    else if (est === 'ENTREGADO' && !p.opinion) mensajeOpinion(num);   // al entregar, te deja el mensaje para pedir opinión
   }, function(msg){
     p.estado = antes; pintarTodo(); toast('No se pudo cambiar: ' + msg);
   });
@@ -619,9 +638,50 @@ function mensaje(numero){
     (completo ? '' : '<div class="note" style="margin:6px 0 10px">⚠ Este pedido aún no tiene todos los valores: el mensaje sale sin total. <a href="#" onclick="organizar(\'' + p.numero + '\');return false">Ponerle valores</a></div>') +
     '<textarea class="in" id="msgTxt" rows="14" style="font-family:inherit;font-size:14px;line-height:1.45;resize:vertical">' + esc(textoMensaje(p)) + '</textarea>' +
     '</div><div class="m-foot"><button class="btn ghost" onclick="copiarMsg()">📋 Copiar mensaje</button>' +
+    (completo ? '<button class="btn ghost" onclick="reciboPDF(\'' + p.numero + '\')">📄 Recibo PDF</button>' : '') +
     (cel.length >= 10 ? '<button class="btn" style="background:#22c55e;color:#fff" onclick="abrirWa(\'' + cel + '\')">Abrir WhatsApp</button>' : '') + '</div>';
   $('modal').innerHTML = h;
   $('scrim').classList.add('show'); $('modal').classList.add('show');
+}
+
+/* =================== PEDIR OPINIÓN (al entregar) =================== */
+function estrellasTxt(n){ var s=''; for (var i=1;i<=5;i++) s += i<=n ? '★' : '☆'; return s; }
+function mensajeOpinion(numero){
+  var p = DATA.pedidos.filter(function(x){ return x.numero===numero; })[0];
+  if (!p) return;
+  ORG = null;
+  if (!p.linkOpinion) { toast('Dale Actualizar para traer el link de opinión'); return; }
+  var cel = String(p.celular||'').replace(/\D/g,''); if (cel.length === 10) cel = '57' + cel;
+  var txt = '¡Gracias por tu compra, ' + String(p.cliente).split(' ')[0] + '! 🙌\n' +
+    'Esperamos que disfrutes tu pedido *' + p.numero + '* de *' + CFG.negocio + '*.\n\n' +
+    '¿Nos regalas 10 segundos? Califícanos aquí ⭐\n' + p.linkOpinion + '\n\n' +
+    'Tu opinión nos ayuda a mejorar 🖤';
+  $('modal').innerHTML = '<div class="m-head"><div><b>Pedir opinión a ' + esc(String(p.cliente).split(' ')[0]) + '</b><small>' + esc(p.numero) + ' · el link sirve solo para este pedido y una vez</small></div><button class="m-x" onclick="cerrarOrg()">✕</button></div>' +
+    '<div class="m-body"><textarea class="in" id="msgTxt" rows="9" style="font-family:inherit;font-size:14px;line-height:1.45;resize:vertical">' + esc(txt) + '</textarea></div>' +
+    '<div class="m-foot"><button class="btn ghost" onclick="copiarMsg()">📋 Copiar mensaje</button>' +
+    '<button class="btn ghost" onclick="reciboPDF(\'' + p.numero + '\')">📄 Recibo PDF</button>' +
+    (cel.length >= 10 ? '<button class="btn" style="background:#22c55e;color:#fff" onclick="abrirWa(\'' + cel + '\')">Abrir WhatsApp</button>' : '') + '</div>';
+  $('scrim').classList.add('show'); $('modal').classList.add('show');
+}
+
+/* =================== OPINIONES (moderar) =================== */
+function pintarOpis(){
+  var O = DATA.opiniones || [];
+  var vis = O.filter(function(o){ return o.visible; });
+  var prom = vis.length ? vis.reduce(function(s,o){ return s+o.estrellas; },0) / vis.length : 0;
+  $('opisSub').textContent = O.length ? (vis.length + ' publicadas · promedio ' + prom.toFixed(1) + ' ★' + (O.length > vis.length ? ' · ' + (O.length - vis.length) + ' ocultas' : '')) : 'Todavía no hay opiniones. Se piden al marcar un pedido ENTREGADO.';
+  $('opisBody').innerHTML = O.map(function(o){
+    return '<div class="op-row' + (o.visible ? '' : ' off') + '"><div class="opi-st">' + estrellasTxt(o.estrellas) + '</div>' +
+      '<div class="op-txt"><b>' + esc(o.cliente) + '</b> · ' + esc(o.numero) + ' · ' + esc(o.fecha) + (o.comentario ? '<br>' + esc(o.comentario) : '') + '</div>' +
+      '<button class="btn ghost sm" onclick="verOcultar(\'' + o.numero + '\',' + (!o.visible) + ')">' + (o.visible ? 'Ocultar' : 'Mostrar') + '</button></div>';
+  }).join('');
+}
+function verOcultar(numero, visible){
+  var o = (DATA.opiniones||[]).filter(function(x){ return x.numero===numero; })[0];
+  if (!o) return;
+  o.visible = visible; pintarOpis();
+  srv('verOcultarOpinion', [CLAVE, numero, visible], function(){ toast(visible ? 'Opinión visible en la tienda' : 'Opinión oculta de la tienda'); },
+    function(msg){ o.visible = !visible; pintarOpis(); toast('No se pudo: ' + msg); });
 }
 function copiarMsg(){
   var t = $('msgTxt');
@@ -668,8 +728,7 @@ function ticket(p){
       '<div><span>Descuento</span><span>'+(completo?(p.descuento?'− '+plata(p.descuento):'$0'):'$ __________')+'</span></div>'+
       '<div class="tt"><span>TOTAL</span><span>'+(completo?plata(totalPed(p)):'$ __________')+'</span></div>'+
     '</div></div>'+
-    '<div class="rc-firmas"><div>Entregó</div><div>Recibí conforme · '+esc(p.cliente)+'</div></div>'+
-    '<div class="rc-foot"><b>¡Gracias por tu compra!</b>Garantía en defectos de fábrica presentando este recibo · Documento interno, no válido como factura electrónica</div>'+
+    '<div class="rc-foot" style="margin-top:28px"><b>¡Gracias por tu compra!</b>Garantía en defectos de fábrica presentando este recibo · Documento interno, no válido como factura electrónica</div>'+
   '</div>';
 }
 function imprimir(nums){
@@ -678,6 +737,48 @@ function imprimir(nums){
   $('print').innerHTML = P.map(ticket).join('');
   setTimeout(function(){ window.print(); }, 50);
 }
+/* =================== RECIBO EN PDF =================== */
+// La librería se carga solo la primera vez que pides un PDF (no hace lenta la página).
+var H2P_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+function cargarH2P(ok, fail){
+  if (window.html2pdf) return ok();
+  var s = document.createElement('script'); s.src = H2P_URL; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+}
+function reciboPDF(numero){
+  var p = DATA.pedidos.filter(function(x){ return x.numero===numero; })[0];
+  if (!p) return;
+  var completo = p.items.every(function(i){ return i.valor !== null && i.valor !== undefined; });
+  if (!completo) { toast('Ponle los valores primero para sacar el recibo'); organizar(numero); return; }
+  var nombre = 'Recibo-' + p.numero + '-' + CFG.negocio.replace(/\s+/g, '') + '.pdf';
+  toast('Generando PDF...');
+  cargarH2P(function(){
+    // html2pdf arma su propia copia del recibo (si se esconde fuera de pantalla, el PDF sale en blanco)
+    var caja = { remove: function(){} };
+    html2pdf().set({
+      margin: [6, 6, 6, 6], filename: nombre, image: {type:'jpeg', quality:0.96},
+      html2canvas: {scale:2, backgroundColor:'#ffffff'}, jsPDF: {unit:'mm', format:'a4', orientation:'portrait'}
+    }).from(htmlPDF(p)).outputPdf('blob').then(function(blob){
+      caja.remove();
+      var archivo = null; try { archivo = new File([blob], nombre, {type:'application/pdf'}); } catch(e) {}
+      // Celular: abre "Compartir" (WhatsApp sale ahí). Computador: lo descarga.
+      if (archivo && navigator.canShare && navigator.canShare({files:[archivo]})) {
+        navigator.share({files:[archivo], title:nombre}).then(function(){ toast('✓ Recibo compartido'); }, function(){ descargarPDF(blob, nombre); });
+      } else descargarPDF(blob, nombre);
+    }).catch(function(){ caja.remove(); toast('No se pudo armar el PDF: usa 🖨 → Guardar como PDF'); });
+  }, function(){ toast('Sin conexión para armar el PDF: usa 🖨 y escoge "Guardar como PDF"'); imprimir([numero]); });
+}
+// El logo necesita tamaño fijo y dorado sólido para que la librería del PDF lo dibuje
+function htmlPDF(p){
+  var t = ticket(p).replace('<svg viewBox="0 0 100 100"', '<svg width="52" height="52" viewBox="0 0 100 100"').replace('url(#gBB3)', '#d4af5a');
+  return '<div style="width:760px;background:#fff;padding:10px 22px;font-family:\'Plus Jakarta Sans\',Arial,sans-serif;color:#0b0b0b">' + t + '</div>';
+}
+function descargarPDF(blob, nombre){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('✓ PDF descargado: adjúntalo en el chat del cliente');
+}
+
 function imprimirFiltrados(){
   var V = visibles();
   if (!V.length) { toast('No hay pedidos para imprimir con este filtro'); return; }
@@ -710,9 +811,11 @@ function demo(fn, args, ok, fail){
       mk('P-0001',120,'Diego Ruiz','Bodega','','CANCELADO',[{categoria:'Parlantes',tipo:'Mediano',marca:'',modelo:'',color:'Azul',cantidad:1,detalle:''}])
     ];
   }
-  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5)});
+  DEMO.forEach(function(p){ if (p.numero==='P-0002') p.opinion = 5; if (p.estado==='ENTREGADO' && !p.opinion) p.linkOpinion = 'https://TU-USUARIO.github.io/black-box-store/?opinar='+p.numero+'&c=demo1234'; });
+  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
   if (fn === 'guardarValores') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pago=args[2].pago; p.descuento=args[2].descuento; args[2].items.forEach(function(it,k){ p.items[k].valor=it.valor; p.items[k].ok=it.ok; }); } }); return ok({ok:true}); }
-  if (fn === 'cambiarEstado') { DEMO.forEach(function(p){ if (p.numero===args[1]) p.estado=args[2]; }); return ok({ok:true}); }
+  if (fn === 'cambiarEstado') { DEMO.forEach(function(p){ if (p.numero===args[1]) p.estado=args[2]; }); return ok({ok:true, linkOpinion: args[2]==='ENTREGADO' ? 'https://TU-USUARIO.github.io/black-box-store/?opinar='+args[1]+'&c=demo1234' : undefined}); }
+  if (fn === 'verOcultarOpinion') return ok({ok:true});
 }
 </script>
 </body>
