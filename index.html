@@ -37,6 +37,9 @@
   .brand small{opacity:.7;font-size:12.5px}
   .hero{position:relative;z-index:1;margin-top:30px}
   .hero h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0;letter-spacing:-1px;font-weight:800}
+  .frase{display:inline-block;white-space:nowrap;transition:opacity .35s ease,transform .35s ease,filter .35s ease}
+  .frase.out{opacity:0;transform:translateY(12px);filter:blur(4px)}
+  @media (prefers-reduced-motion:reduce){.frase{transition:none}}
   .hero h1 span{background:linear-gradient(90deg,var(--accent),#f7e08a);-webkit-background-clip:text;background-clip:text;color:transparent}
   .hero p{opacity:.78;margin:12px 0 0;max-width:460px;font-size:15px}
   .steps{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}
@@ -83,17 +86,21 @@
   .scrim.show{opacity:1;pointer-events:auto}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:24px 24px 0 0;
     max-height:92vh;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
-  @media(min-width:720px){.sheet{left:50%;width:560px;margin-left:-280px;bottom:auto;top:50%;border-radius:24px;
-    transform:translateY(-40%) scale(.96);opacity:0;pointer-events:none;transition:.22s}
-    .sheet.show{transform:translateY(-50%);opacity:1;pointer-events:auto}}
   .sheet.show{transform:none}
+  /* Computador: ventana centrada, nunca más alta que la pantalla; lo de adentro baja con la rueda */
+  @media(min-width:720px){
+    .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(660px,calc(100vw - 48px));max-height:calc(100vh - 48px);border-radius:24px;
+      transform:translate(-50%,-46%) scale(.97);opacity:0;pointer-events:none;transition:transform .22s,opacity .22s;box-shadow:0 30px 70px -20px rgba(0,0,0,.55)}
+    .sheet.show{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}
+    .sh-head{padding:20px 24px 14px}.sh-body{padding:18px 24px}.sh-foot{padding:16px 24px}
+  }
   .sh-head{padding:18px 20px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
   .sh-head .ill{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--tint);flex:none}
   .sh-head .ill svg{height:34px;width:auto}
   .sh-head b{font-size:18px;display:block}
   .sh-head small{color:var(--muted)}
   .x{margin-left:auto;border:0;background:#f2f2f0;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:18px}
-  .sh-body{padding:16px 20px;overflow:auto}
+  .sh-body{padding:16px 20px;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
   .sh-foot{padding:14px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
 
   .field{margin-bottom:16px}
@@ -171,7 +178,7 @@
       <div><b id="negocio">Black Box Store</b><small id="eslogan">Vidrios · Estuches · Accesorios</small></div>
     </div>
     <div class="hero">
-      <h1>Pide lo de tu celular<br><span>en 1 minuto.</span></h1>
+      <h1>Pide lo de tu celular<br><span id="frase" class="frase">en 1 minuto.</span></h1>
       <p>Escoge qué necesitas, dinos la marca y el modelo de tu celular, y listo. Te lo tenemos separado.</p>
       <div class="steps"><span><i>1</i>Escoge</span><span><i>2</i>Llena</span><span><i>3</i>Envía</span></div>
     </div>
@@ -303,6 +310,18 @@ $('negocio').textContent = CFG.negocio; $('negocio2').textContent = CFG.negocio;
 $('eslogan').textContent = CFG.eslogan;
 document.title = 'Pedidos · ' + CFG.negocio;
 if (!EN_GAS && !CON_API) $('demo').hidden = false;
+
+/* Titular: la segunda línea va cambiando de frase (cortas para que no salten de renglón en el celular) */
+var FRASES = ['en 1 minuto.', 'desde tu puesto.', 'sin filas ni vueltas.', 'con el modelo exacto.', 'y te avisamos.'];
+(function(){
+  var i = 0, el = $('frase');
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(function(){
+    if (document.hidden) return;
+    el.classList.add('out');
+    setTimeout(function(){ i = (i + 1) % FRASES.length; el.textContent = FRASES[i]; el.classList.remove('out'); }, 360);
+  }, 2800);
+})();
 // En GitHub la configuración (nombre, WhatsApp, formas de pago) se pide al servidor al abrir
 if (CON_API) api('configTienda', [], function(c){
   for (var k in c) CFG[k] = c[k];
