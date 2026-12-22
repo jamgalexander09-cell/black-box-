@@ -305,6 +305,7 @@
         <div><b id="neg">Black Box Store</b><small id="upd">Panel de pedidos</small></div>
         <span class="sp"></span>
         <button class="topbtn" onclick="cargar(true)" title="Actualizar"><svg id="ref" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="hide-sm">Actualizar</span></button>
+        <button class="topbtn" onclick="abrirCobro()" title="Tu QR, tu llave y tu WhatsApp">Mi QR</button>
         <button class="topbtn" onclick="salir()">Salir</button>
       </div>
       <div class="hello"><h1 id="saludo">Hola 👋</h1><p id="resumen">Cargando pedidos...</p>
@@ -315,6 +316,7 @@
   <main class="wrap">
   <div id="v-pedidos">
     <div class="kpis" id="kpis"></div>
+    <div id="avPed"></div>
 
     <details class="shop" id="shop">
       <summary>
@@ -406,7 +408,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-var CFG = {negocio:'Black Box Store', estados:['NUEVO','EN PROCESO','LISTO','ENTREGADO','CANCELADO'], pagos:['Efectivo','Nequi','Daviplata','Transferencia','Pendiente'],
+var CFG = {negocio:'Black Box Store', estados:['NUEVO','EN PROCESO','LISTO','ENTREGADO','CANCELADO'], pagos:['Efectivo','Nequi','Daviplata','Transferencia','Pago anticipado','Contraentrega','Pendiente'], pagosReales:['Efectivo','Nequi','Daviplata','Transferencia'],
   catsGasto:['Domicilio / transporte','Empaque','Publicidad','Comisiones','Garantías y daños','Otro'], catsVenta:['Vidrios','Estuches','Cargadores','Audífonos','Parlantes','Otra cosa']};
 try { var c = JSON.parse(document.getElementById('cfg').textContent); for (var k in c) CFG[k] = c[k]; } catch(e) {}
 var EN_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
@@ -544,6 +546,9 @@ function pintarKpis(){
     return '<div class="kpi" style="--c:'+k.c+'" onclick="kpiClick('+i+')"><small>'+k.l+'</small><b>'+k.v+'</b><span>'+k.s+'</span></div>';
   }).join('');
   pintarKpis.K = K;
+  var F = P.filter(function(p){ return faltaPago(p) && p.estado !== 'NUEVO'; });
+  $('avPed').innerHTML = !cobroListo() ? '<div class="aviso"><div><b>¿Quieres que te paguen antes de entregar?</b> Pon tu QR o tu llave. Mientras tanto la tienda solo ofrece contraentrega.</div><button class="btn dark sm" onclick="abrirCobro()">Configurar cobro</button></div>'
+    : F.length ? '<div class="aviso"><div><b>' + F.length + (F.length === 1 ? ' pedido espera' : ' pedidos esperan') + ' el pago del cliente</b> (' + plata(F.reduce(function(s,p){ return s + totalPed(p); }, 0)) + '): ' + F.map(function(p){ return esc(p.numero); }).join(', ') + '</div></div>' : '';
 }
 function kpiClick(i){ var k = pintarKpis.K[i]; $('rango').value = k.r || 'todo'; setFiltro(k.f); $('list').scrollIntoView({behavior:'smooth'}); }
 
@@ -602,7 +607,7 @@ function pintarLista(){
           (i.valor!==null&&i.valor!==undefined?'<span class="val">'+plata(i.valor)+'</span>':'')+'</div>';
       }).join('')+'</div>'+
       (p.nota?'<div class="note">📝 '+esc(p.nota)+'</div>':'')+
-      (p.conValor?'<div class="totline"><span>'+p.empacados+'/'+p.items.length+' empacados'+(p.pago?' · '+esc(p.pago):'')+'</span><b>'+plata(totalPed(p))+'</b></div>':'')+
+      (p.conValor?'<div class="totline"><span>'+p.empacados+'/'+p.items.length+' empacados'+(p.pago?' · '+esc(p.pago)+(p.pagado?' ✓':''):'')+'</span><b>'+plata(totalPed(p))+'</b></div>':'')+
       '<div class="pf"><div class="meta"><span>'+esc(p.fecha)+'</span><span>'+p.unidades+' unid.</span></div>'+
         acciones(p)+
       '</div></article>';
@@ -617,6 +622,9 @@ function acciones(p){
   var cancelar = '<button class="btn sm cancel" onclick="preguntarCancelar(' + n + ')">Cancelar</button>';
   if (p.estado === 'NUEVO')
     return '<button class="btn sm paso" onclick="organizar(' + n + ',\'valores\')">$ Poner valores →</button>' + cancelar + imp;
+  if (p.estado !== 'NUEVO' && faltaPago(p))   // pago anticipado: no se empaca hasta ver la plata
+    return '<button class="btn sm paso" onclick="mensajeCobro(' + n + ')">📲 Cobrar</button><button class="btn sm entregar" onclick="preguntarPago(' + n + ')">✓ Ya pagó</button>' +
+      '<button class="btn ghost sm" onclick="organizar(' + n + ',\'valores\')">Cambiar</button>' + cancelar + imp;
   if (p.estado === 'EN PROCESO')
     return '<button class="btn sm paso" onclick="organizar(' + n + ',\'empacar\')">☑ Empacar →</button>' + cancelar + imp;
   if (p.estado === 'LISTO')
@@ -639,28 +647,33 @@ function preguntar(titulo, texto, boton, clase, fn){
   $('scrim').classList.add('show'); $('modal').classList.add('show');
 }
 function preguntarCancelar(num){
-  preguntar('¿Cancelar ' + esc(num) + '?', 'El pedido queda <b>CANCELADO</b> y ya no se podrá modificar.', 'Sí, cancelar', 'cancel', function(){ estado(num, 'CANCELADO'); });
+  var pc = DATA.pedidos.filter(function(x){ return x.numero === num; })[0] || {};
+  preguntar('¿Cancelar ' + esc(num) + '?', 'El pedido queda <b>CANCELADO</b> y ya no se podrá modificar.' + (pc.pagado ? '<br><br><b>Ojo: este cliente ya te pagó ' + plata(totalPed(pc)) + '.</b> Tienes que devolverle la plata.' : ''), 'Sí, cancelar', 'cancel', function(){ estado(num, 'CANCELADO'); });
 }
 function preguntarEntregado(num){
+  var p = DATA.pedidos.filter(function(x){ return x.numero === num; })[0];
+  if (p && p.pago === ENTREGA) return abrirModal('¿Con qué te pagó ' + esc(String(p.cliente).split(' ')[0]) + '?', esc(num) + ' · ' + plata(totalPed(p)) + ' · al escoger, el pedido queda ENTREGADO y cerrado',
+    '<div class="pays" style="margin:14px 0">' + CFG.pagosReales.concat('Pendiente').map(function(f){ return '<button onclick="cerrarOrg();estado(\'' + num + '\',\'ENTREGADO\',null,\'' + f + '\')">' + (f === 'Pendiente' ? 'No pagó todavía (fiado)' : f) + '</button>'; }).join('') + '</div>', '<button class="btn ghost" onclick="cerrarOrg()">Volver</button>');
   preguntar('¿Ya entregaste ' + esc(num) + '?', 'El pedido queda <b>ENTREGADO</b> y cerrado: ya no se podrán cambiar valores ni estado. Después te sale el mensaje para pedirle la opinión.', '✓ Sí, entregado', 'entregar', function(){ estado(num, 'ENTREGADO'); });
 }
 
 /* =================== CAMBIAR ESTADO =================== */
-function estado(num, est, luego){
+function estado(num, est, luego, forma){
   var p = DATA.pedidos.filter(function(x){return x.numero===num})[0];
   if (!p) return;
   if (p.estado === est) { if (luego) luego(); return; }
-  var antes = p.estado;
+  var antes = p.estado, pagoAntes = p.pago;
+  if (forma) p.pago = forma;
   if (est === 'ENTREGADO') p.diaVenta = DATA.hoy;
   p.estado = est; pintarTodo();   // se ve al instante; si falla, se devuelve
-  srv('cambiarEstado', [CLAVE, num, est], function(r){
+  srv('cambiarEstado', [CLAVE, num, est, forma || ''], function(r){
     toast(num + ' → ' + est);
     if (r && r.linkOpinion) p.linkOpinion = r.linkOpinion;
     if (luego) luego();
     else if (est === 'LISTO') mensaje(num);   // al quedar listo, te deja el mensaje para el cliente
     else if (est === 'ENTREGADO' && !p.opinion) mensajeOpinion(num);   // al entregar, te deja el mensaje para pedir opinión
   }, function(msg){
-    p.estado = antes; pintarTodo(); toast('No se pudo cambiar: ' + msg);
+    p.estado = antes; p.pago = pagoAntes; pintarTodo(); toast('No se pudo cambiar: ' + msg);
   });
 }
 
@@ -733,9 +746,11 @@ function pintarOrg(){
     $('oG').textContent = hechos === ORG.items.length ? '✅ Guardar · pedido listo' : 'Guardar (' + hechos + '/' + ORG.items.length + ' empacados)';
     return;
   }
-  $('pays').innerHTML = (CFG.pagos||[]).map(function(f){
-    return '<button class="'+(ORG.pago===f?'on':'')+'" onclick="ORG.pago=(ORG.pago===\''+f+'\'?\'\':\''+f+'\');pintarOrg()">'+f+'</button>';
-  }).join('');
+  var yaP = p.pagado, OP = yaP ? [ANTES] : [ANTES, ENTREGA, 'Pendiente'];
+  if (ORG.pago && OP.indexOf(ORG.pago) < 0) OP.push(ORG.pago);   // pedidos de antes: Nequi, Efectivo...
+  $('pays').innerHTML = OP.map(function(f){
+    return '<button class="'+(ORG.pago===f?'on':'')+'" onclick="ORG.pago=(ORG.pago===\''+f+'\'?\'\':\''+f+'\');pintarOrg()">'+(f==='Pendiente'?'Pendiente (fiado)':f)+'</button>';
+  }).join('') + (yaP ? '<div style="font-size:12.5px;color:var(--muted);width:100%">El cliente ya pagó: el total no se puede cambiar.</div>' : '');
 }
 function cerrarOrg(){ $('scrim').classList.remove('show'); $('modal').classList.remove('show'); ORG = null; }
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && $('modal').classList.contains('show')) cerrarOrg(); });
@@ -752,13 +767,15 @@ function guardarOrg(){
   var envio = JSON.parse(JSON.stringify(ORG));
   var bots = [$('oG')];
   bots.forEach(function(b){ b.disabled = true; });
-  srv('guardarValores', [CLAVE, envio.numero, envio], function(){
+  srv('guardarValores', [CLAVE, envio.numero, envio], function(r){
     var p = DATA.pedidos.filter(function(x){ return x.numero===envio.numero; })[0];
+    p.linkPago = r && r.linkPago || '';
     p.pago = envio.pago; p.descuento = envio.descuento || 0;
     p.conValor = 0; p.empacados = 0;
     envio.items.forEach(function(it,k){ p.items[k].valor = it.valor; p.items[k].costo = it.costo; p.items[k].ok = it.ok; if (it.valor!==null) p.conValor++; if (it.ok) p.empacados++; });
     cerrarOrg(); pintarTodo(); toast(envio.numero + ' guardado · ' + plata(totalPed(p)));
-    if (despues === 'proceso' && p.estado === 'NUEVO') estado(envio.numero, 'EN PROCESO', function(){});
+    var cobrar = function(){ if (envio.modo === 'valores' && faltaPago(p)) mensajeCobro(envio.numero); };   // pago anticipado: de una sale el mensaje con el link
+    if (despues === 'proceso' && p.estado === 'NUEVO') estado(envio.numero, 'EN PROCESO', cobrar); else cobrar();
     if (despues === 'listo') estado(envio.numero, 'LISTO', function(){ mensaje(envio.numero); });
   }, function(msg){
     bots.forEach(function(b){ b.disabled = false; });
@@ -769,6 +786,9 @@ function guardarOrg(){
 /* =================== MENSAJE "PEDIDO LISTO" para el cliente =================== */
 function textoPago(p){
   var dp = CFG.datosPago || {}, d = dp[p.pago];
+  if (p.pagado) return '✅ *Pago:* ya lo recibí, ¡gracias!';
+  if (p.pago === ANTES) return '📲 *Pago:* ' + (p.linkPago || 'te paso el link');
+  if (p.pago === ENTREGA) return '🤝 *Pago:* contraentrega, me pagas cuando te lo entregue.';
   if (p.pago === 'Efectivo') return '💵 *Pago:* en efectivo cuando te lo entregue.';
   if (p.pago === 'Nequi' || p.pago === 'Daviplata') return '📲 *Pago:* ' + p.pago + (d ? ' al *' + d + '*' : ' (te paso el número)') + '\nCuando pagues, mándame el pantallazo por aquí 🙏';
   if (p.pago === 'Transferencia') return '🏦 *Pago:* transferencia' + (d ? ' a ' + d : ' (te paso los datos)') + '\nCuando pagues, mándame el comprobante por aquí 🙏';
@@ -787,7 +807,7 @@ function textoMensaje(p){
   L.push('');
   if (completo) {
     if (p.descuento) L.push('Descuento: −' + plata(p.descuento));
-    L.push('*Total a pagar: ' + plata(totalPed(p)) + '*', '');
+    L.push((p.pagado ? '*Total (ya pagado): ' : '*Total a pagar: ') + plata(totalPed(p)) + '*', '');
   }
   L.push(textoPago(p), '', '¿A qué hora te queda bien que te lo entregue?');
   return L.join('\n');
@@ -884,7 +904,7 @@ function ticket(p){
     }).join('')+
     '</table>'+
     '<div class="rc-bot"><div>'+
-      '<div class="rc-box"><small>Forma de pago</small><div class="rc-pay">'+(CFG.pagos||[]).map(function(f){ return '<span><i class="'+(p.pago===f?'on':'')+'"></i>'+f+'</span>'; }).join('')+'</div></div>'+
+      '<div class="rc-box"><small>Forma de pago</small><div class="rc-pay">'+(p.pago ? '<span><i class="on"></i>'+esc(p.pago)+(p.pagado?' · recibido '+esc(p.pagado.slice(0,10)):'')+'</span>' : 'Por definir')+'</div></div>'+
       (p.nota?'<div class="rc-box"><small>Observaciones</small>'+esc(p.nota)+'</div>':'')+
     '</div><div class="rc-sum'+(completo?' full':'')+'">'+
       '<div><span>'+p.items.length+' productos · '+p.unidades+' unid.</span><span></span></div>'+
@@ -955,6 +975,71 @@ function imprimirCompras(){
     L.map(function(x){ return '<tr><td class="ix"><span class="rc-check"></span></td><td class="ct">'+x.n+'</td><td><b>'+esc(x.cat)+'</b><small>'+esc(x.desc)+'</small></td><td><small>'+esc(x.peds.join(', '))+'</small></td></tr>'; }).join('')+
     '</table><div class="rc-sum" style="margin:14px 0 0 auto;width:250px"><div class="tt"><span>TOTAL</span><span style="opacity:1">'+L.reduce(function(s,x){return s+x.n},0)+' unid.</span></div></div></div>';
   setTimeout(function(){ window.print(); }, 50);
+}
+
+/* =================== PAGO ANTICIPADO (QR / llave) =================== */
+var ANTES = 'Pago anticipado', ENTREGA = 'Contraentrega';
+function faltaPago(p){ return p.pago === ANTES && !p.pagado && p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO'; }
+function cobroListo(){ var c = DATA.cobro || {}; return !!(c.whatsapp && (c.tieneQr || c.llave)); }
+function mensajeCobro(numero){
+  var p = DATA.pedidos.filter(function(x){ return x.numero === numero; })[0]; if (!p) return;
+  if (!cobroListo()) { toast('Primero configura tu QR o tu llave'); return abrirCobro(); }
+  if (!p.linkPago) { toast('Dale Actualizar para traer el link de pago'); return; }
+  var cel = String(p.celular||'').replace(/\D/g,''); if (cel.length === 10) cel = '57' + cel;
+  var txt = 'Hola ' + String(p.cliente).split(' ')[0] + ' 👋\nTu pedido *' + p.numero + '* de *' + CFG.negocio + '* queda en *' + plata(totalPed(p)) + '*.\n\n' +
+    'Págalo aquí con QR o llave, desde cualquier banco 👇\n' + p.linkPago + '\n\n' +
+    'Cuando pagues, ahí mismo sale el botón para mandarme el comprobante. Apenas vea el pago, empiezo con tu pedido 🖤';
+  abrirModal('Cobrar a ' + esc(String(p.cliente).split(' ')[0]), esc(p.numero) + ' · ' + plata(totalPed(p)) + ' · el link sirve solo para este pedido',
+    '<textarea class="in" id="msgTxt" rows="11" style="font-family:inherit;font-size:14px;line-height:1.45;resize:vertical">' + esc(txt) + '</textarea>',
+    '<button class="btn ghost" onclick="copiarMsg()">📋 Copiar mensaje</button>' + (cel.length >= 10 ? '<button class="btn" style="background:#22c55e;color:#fff" onclick="abrirWa(\'' + cel + '\')">Abrir WhatsApp</button>' : ''));
+}
+function preguntarPago(num){
+  var p = DATA.pedidos.filter(function(x){ return x.numero === num; })[0]; if (!p) return;
+  preguntar('¿Ya te entraron ' + plata(totalPed(p)) + '?', 'Abre <b>la app de tu banco</b> y mira que la plata de <b>' + esc(p.cliente) + '</b> esté en tus movimientos. <b>El pantallazo no sirve de prueba:</b> hay apps que hacen comprobantes falsos.<br><br>Al confirmar, el total queda fijo y puedes empacar.', '✓ Sí, ya la vi en mi cuenta', 'entregar', function(){
+    srv('confirmarPago', [CLAVE, num], function(){ toast('✓ Pago de ' + num + ' confirmado'); cargar(); }, function(m){ toast('No se pudo: ' + m); });
+  });
+}
+/* ---- Configurar: QR, llave, titular y WhatsApp ---- */
+var COB = null;
+function abrirCobro(){
+  var c = DATA.cobro || {}; COB = {qr: undefined};
+  abrirModal('Cómo te pagan', 'Esto es lo que ve el cliente en su link de pago',
+    '<div class="fg" style="padding:8px 0"><label class="full">Tu llave (Bre-B)<input class="in" id="cbL" maxlength="80" placeholder="Ej: @tullave, tu celular o tu correo" value="' + esc(c.llave) + '"></label>' +
+    '<label>A nombre de<input class="in" id="cbT" maxlength="80" placeholder="Como sale en el banco" value="' + esc(c.titular) + '"></label>' +
+    '<label>Tu WhatsApp<input class="in" id="cbW" inputmode="tel" maxlength="20" placeholder="300 123 4567" value="' + esc(String(c.whatsapp||'').replace(/^57(?=\d{10}$)/,'')) + '"></label>' +
+    '<label class="full">Imagen de tu QR<input class="in" type="file" accept="image/*" id="cbQ" onchange="leerQr(this)"></label></div>' +
+    '<div id="cbV" style="text-align:center;font-size:13px;color:var(--muted)">' + (c.tieneQr ? 'Cargando tu QR...' : 'Todavía no has subido un QR') + '</div>' +
+    '<div class="aviso" style="margin:14px 0"><div>Sube el QR recortado, sin tu saldo ni otros datos a la vista. Antes de mandarlo a un cliente, <b>haz un pago de prueba</b> desde otra cuenta.</div></div>',
+    '<button class="btn main" onclick="guardarCob(this)">Guardar</button>');
+  if (c.tieneQr) srv('verQr', [CLAVE], function(r){ if ($('cbV') && COB && COB.qr === undefined) verCbQr(r.qr); }, function(){});
+}
+function verCbQr(src){ $('cbV').innerHTML = src ? '<img alt="Tu QR" style="max-width:200px;max-height:260px;border:1px solid var(--line);border-radius:12px" src="' + src + '"><br><a href="#" style="color:#dc2626;font-weight:700" onclick="COB.qr=\'\';$(\'cbQ\').value=\'\';verCbQr(\'\');return false">Quitar QR</a>' : 'Sin QR'; }
+function leerQr(inp){
+  var f = inp.files[0]; if (!f) return;
+  var u = URL.createObjectURL(f), im = new Image();
+  im.onerror = function(){ URL.revokeObjectURL(u); toast('No pude abrir esa imagen. Prueba con una captura de pantalla.'); };
+  im.onload = function(){
+    var lado = 1000, s = '';
+    for (var i = 0; i < 6; i++) {   // baja el tamaño hasta que quepa
+      var k = Math.min(1, lado / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+      cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
+      var x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,cv.width,cv.height); x.drawImage(im,0,0,cv.width,cv.height);
+      s = cv.toDataURL('image/png'); if (s.length > 350000) s = cv.toDataURL('image/jpeg', .9);
+      if (s.length <= 350000) break;
+      lado *= .8;
+    }
+    URL.revokeObjectURL(u); if (!COB) return; COB.qr = s; verCbQr(s);
+  };
+  im.src = u;
+}
+function guardarCob(b){
+  var c = {llave:$('cbL').value.trim(), titular:$('cbT').value.trim(), whatsapp:$('cbW').value};
+  if (COB.qr !== undefined) c.qr = COB.qr;
+  var hayQr = COB.qr === undefined ? (DATA.cobro||{}).tieneQr : COB.qr;
+  if (!hayQr && !c.llave) return toast('Pon tu llave, tu QR, o los dos');
+  if (!c.titular) return toast('Escribe a nombre de quién está la cuenta');
+  if (num(c.whatsapp) === null || c.whatsapp.replace(/\D/g,'').length < 10) return toast('Escribe tu WhatsApp completo');
+  enviar(b, 'guardarCobro', [c], '✓ Listo: ya puedes cobrar por adelantado');
 }
 
 /* =================== VISTAS =================== */
@@ -1245,7 +1330,7 @@ function ponerCosto(k){
 function yaPago(numero){
   var p = DATA.pedidos.filter(function(x){ return x.numero === numero; })[0]; if (!p) return;
   abrirModal('¿Cómo te pagó ' + esc(p.cliente.split(' ')[0]) + '?', esc(numero) + ' · ' + plata(totalPed(p)),
-    '<div class="pays" style="margin:14px 0">' + CFG.pagos.filter(function(f){ return f !== 'Pendiente'; }).map(function(f){ return '<button onclick="enviar(this,\'marcarPagado\',[\'' + numero + '\',\'' + f + '\'],\'✓ Pago anotado\')">' + f + '</button>'; }).join('') + '</div>', '<button class="btn ghost" onclick="cerrarOrg()">Volver</button>');
+    '<div class="pays" style="margin:14px 0">' + CFG.pagosReales.map(function(f){ return '<button onclick="enviar(this,\'marcarPagado\',[\'' + numero + '\',\'' + f + '\'],\'✓ Pago anotado\')">' + f + '</button>'; }).join('') + '</div>', '<button class="btn ghost" onclick="cerrarOrg()">Volver</button>');
 }
 
 /* =================== REGISTRAR VENTA HECHA POR FUERA =================== */
@@ -1277,7 +1362,7 @@ function cliVta(n){
   var x = listaClientes().filter(function(c){ return c.nombre === n; });
   if (x.length === 1) { if (!VTA.celular && x[0].cel) { VTA.celular = x[0].cel; $('vCel').value = x[0].cel; } VTA.area = x[0].area; } else VTA.area = '';
 }
-function pagVta(){ $('vPay').innerHTML = CFG.pagos.map(function(f){ return '<button class="' + (VTA.pago === f ? 'on' : '') + '" onclick="VTA.pago=\'' + f + '\';pagVta()">' + (f === 'Pendiente' ? 'Pendiente (fiado)' : f) + '</button>'; }).join(''); }
+function pagVta(){ $('vPay').innerHTML = CFG.pagosReales.concat('Pendiente').map(function(f){ return '<button class="' + (VTA.pago === f ? 'on' : '') + '" onclick="VTA.pago=\'' + f + '\';pagVta()">' + (f === 'Pendiente' ? 'Pendiente (fiado)' : f) + '</button>'; }).join(''); }
 function sumVta(){
   var s = 0, c = 0, falta = false;
   VTA.items.forEach(function(i){ s += i.valor||0; if (i.costo === null) falta = true; else c += i.costo; });
@@ -1348,6 +1433,10 @@ function demo(fn, args, ok, fail){
     venta(70,'Andrés Ríos','3109876543','Transferencia',0,[['Cargadores','Cabezal',2,70000,40000]]);
     demo.g = [{id:'a1',dia:aIso(hace(2)),categoria:'Domicilio / transporte',concepto:'Domicilio recoger mercancía',valor:12000},{id:'a2',dia:aIso(hace(36)),categoria:'Empaque',concepto:'Bolsas y stickers',valor:18000}];
   }
+  if (fn === 'guardarCobro') { var cq = args[1].qr; if (cq !== undefined) demo.qr = cq; demo.cob = {llave:args[1].llave, titular:args[1].titular, whatsapp:'57'+args[1].whatsapp.replace(/\D/g,'').slice(-10), tieneQr:!!demo.qr}; return ok({ok:true}); }
+  if (fn === 'verQr') return ok({qr:demo.qr});
+  if (fn === 'confirmarPago') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pagado = '22/12/2026 10:00'; p.linkPago = ''; } }); return ok({ok:true}); }
+  if (fn === 'cambiarEstado' && args[3]) DEMO.forEach(function(p){ if (p.numero===args[1]) p.pago = args[3]; });
   var dp = DEMO.filter(function(p){ return p.numero === args[1]; })[0];
   if (fn === 'guardarCostos') { args[2].forEach(function(c,k){ dp.items[k].costo = c; }); return ok({ok:true}); }
   if (fn === 'marcarPagado') { dp.pago = args[2]; return ok({ok:true}); }
@@ -1358,8 +1447,8 @@ function demo(fn, args, ok, fail){
     DEMO.push({numero:nn, fecha:v.dia, dia:v.dia, diaVenta:v.dia, ts:deIso(v.dia).getTime(), cliente:v.cliente, area:v.area, celular:v.celular, nota:'', estado:'ENTREGADO', pago:v.pago, descuento:v.descuento||0, items:v.items, unidades:v.items.reduce(function(s,i){return s+i.cantidad},0), conValor:v.items.length, empacados:v.items.length}); return ok({ok:true, numero:nn}); }
   DEMO.sort(function(a,b){ return b.ts - a.ts; });
   DEMO.forEach(function(p){ if (p.numero==='P-0002') p.opinion = 5; if (p.estado==='ENTREGADO' && !p.opinion) p.linkOpinion = 'https://TU-USUARIO.github.io/black-box-store/?opinar='+p.numero+'&c=demo1234'; });
-  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), gastos:JSON.parse(JSON.stringify(demo.g)), hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
-  if (fn === 'guardarValores') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pago=args[2].pago; p.descuento=args[2].descuento; args[2].items.forEach(function(it,k){ p.items[k].valor=it.valor; p.items[k].costo=it.costo; p.items[k].ok=it.ok; }); } }); return ok({ok:true}); }
+  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), gastos:JSON.parse(JSON.stringify(demo.g)), cobro:demo.cob, hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
+  if (fn === 'guardarValores') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pago=args[2].pago; p.descuento=args[2].descuento; args[2].items.forEach(function(it,k){ p.items[k].valor=it.valor; p.items[k].costo=it.costo; p.items[k].ok=it.ok; }); } });  var lk = args[2].pago===ANTES ? 'https://TU-USUARIO.github.io/black-box-store/?pagar='+args[1]+'&c=demo1234' : ''; DEMO.forEach(function(p){ if (p.numero===args[1]) p.linkPago = lk; }); return ok({ok:true, linkPago:lk}); }
   if ((fn === 'cambiarEstado' || fn === 'guardarValores') && DEMO.some(function(p){ return p.numero===args[1] && (p.estado==='ENTREGADO' || p.estado==='CANCELADO'); })) return fail('El pedido ' + args[1] + ' ya está cerrado y no se puede modificar.');
   if (fn === 'cambiarEstado') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.estado=args[2]; if (args[2]==='ENTREGADO') p.diaVenta=aIso(new Date()); } }); return ok({ok:true, linkOpinion: args[2]==='ENTREGADO' ? 'https://TU-USUARIO.github.io/black-box-store/?opinar='+args[1]+'&c=demo1234' : undefined}); }
   if (fn === 'verOcultarOpinion') return ok({ok:true});

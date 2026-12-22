@@ -151,6 +151,8 @@
   .qty input::-webkit-inner-spin-button{-webkit-appearance:none}
   .qty.sm button{width:34px;height:34px;font-size:16px}.qty.sm input{width:38px;font-size:14px}
 
+  a.btn{text-decoration:none}a.btn.ghost{color:inherit}
+  .toast:not(.show){visibility:hidden}
   .btn{border:0;border-radius:14px;padding:14px 18px;font-weight:800;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
   .btn.main{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#17120a;flex:1;box-shadow:0 10px 24px -10px rgba(201,162,74,.8)}
   .btn.main:disabled{opacity:.6;cursor:wait}
@@ -171,6 +173,18 @@
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
   /* ---------- ÉXITO ---------- */
+  .pg-tot{background:#0b0b0b;color:#fff;border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:1fr auto;align-items:center}
+  .pg-tot small{color:#c9c6bd;font-size:12.5px}.pg-tot b{grid-column:1;font-size:30px;letter-spacing:-.5px}
+  .pg-tot button{grid-column:2;grid-row:1/3;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:10px;padding:9px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .pg-det{margin:10px 0 4px;font-size:13.5px}.pg-det summary{cursor:pointer;color:var(--muted);padding:6px 2px;font-weight:600}
+  .pg-det div{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;border-top:1px solid #eee}
+  .pg-paso{display:flex;gap:12px;margin-top:16px}.pg-paso>i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:#c9a24a;color:#17120a;display:grid;place-items:center;font-weight:800;font-size:14px}
+  .pg-paso>div{flex:1;min-width:0}.pg-paso>div>b{display:block;padding-top:3px}.pg-paso p{margin:5px 0 9px;font-size:13.5px;color:#4a4a4a;line-height:1.45}
+  .pg-llave{display:flex;border:1.5px solid #c9a24a;border-radius:12px;overflow:hidden;margin-bottom:12px}
+  .pg-llave span{flex:1;padding:12px 14px;font-weight:800;font-size:16px;overflow-wrap:anywhere;min-width:0;user-select:all}
+  .pg-llave button{border:0;background:#c9a24a;color:#17120a;font:inherit;font-weight:800;padding:0 18px;cursor:pointer}
+  .pg-qr{display:block;width:100%;max-width:260px;max-height:420px;object-fit:contain;margin:0 auto 10px;border:1px solid #e7e5e0;border-radius:14px;background:#fff}
+  .pg-otra{display:block;text-align:center;margin-top:11px;font-size:13.5px;color:var(--muted);font-weight:600}
   .done{text-align:center;padding:10px 4px 4px}
   .done .check{width:76px;height:76px;border-radius:50%;background:#dcfce7;display:grid;place-items:center;margin:4px auto 14px;animation:pop .4s}
   @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.1)}}
@@ -237,7 +251,7 @@
 
 <script>
 /* =================== CONFIG =================== */
-var CFG = {negocio:'Black Box Store', eslogan:'Vidrios · Estuches · Accesorios', whatsapp:'', maxItems:40, pagos:['Efectivo','Nequi','Daviplata','Transferencia']};
+var CFG = {negocio:'Black Box Store', eslogan:'Vidrios · Estuches · Accesorios', whatsapp:'', maxItems:40, pagos:['Pago anticipado','Contraentrega']};
 var EN_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 /* Copia en GitHub Pages: armar-github.ps1 pone aquí la URL /exec del Apps Script. Dentro de Apps Script no se usa. */
 var API_URL = "https://script.google.com/macros/s/AKfycbwWhhLDZYuVpKmvXIElFozHOFJoGPrvUV_0vShHSQUGCBucmlIqiOatrvDPROE5GFoS/exec";
@@ -349,6 +363,7 @@ function demoTienda(fn, args, ok, fail){
     {cliente:'Laura G.', estrellas:5, comentario:'Me llegó el vidrio exacto para mi 15 Pro, súper rápido.', fecha:'14/12/2026'},
     {cliente:'Andrés R.', estrellas:5, comentario:'El estuche MagSafe quedó perfecto. Muy recomendado.', fecha:'12/12/2026'},
     {cliente:'Camila T.', estrellas:4, comentario:'Buen precio y me avisaron apenas estuvo listo.', fecha:'10/12/2026'}]});
+  if (fn === 'infoPago') return ok({numero:args[0], nombre:'Laura', total:70000, whatsapp:'573001234567', situacion:'pagar', qr:'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="white" d="M0 0h9v9H0z"/><path d="M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1zM5 5h1v1H5zM7 6h1v2H7z"/></svg>'), llave:'@blackbox123', titular:'Nombre del titular', descuento:5000, items:[{cantidad:2,nombre:'Vidrios · Privacidad · iPhone 15 Pro',valor:40000},{cantidad:1,nombre:'Estuches · Silicona',valor:35000}]});
   if (fn === 'infoOpinion') return ok({numero:args[0], nombre:'Laura', yaOpino:false, entregado:true});
   if (fn === 'guardarOpinion') return ok({ok:true});
   fail({message:'demo'});
@@ -371,9 +386,51 @@ function cargarOpiniones(){
 }
 cargarOpiniones();
 
+/* =================== PAGAR (link personal ?pagar=P-0006&c=xxxx) ===================
+   QR para escanear desde OTRO celular + llave para copiar: en el mismo celular nadie puede escanear su propia pantalla. */
+var PAG = null;
+function abrirPago(){
+  var n = CFG.pagar, cod = CFG.codigo;
+  if (!n) { try { var q = new URLSearchParams(location.search); n = q.get('pagar'); cod = q.get('c'); } catch(e) {} }
+  if (!n) return;
+  abrirHoja(gracias('Un momento...', 'Estamos trayendo tu pedido ' + esc(n) + '.'));
+  llamar('infoPago', [n, cod], function(r){
+    PAG = r;
+    var T = {
+      pagado: ['¡Pago recibido!', 'Gracias, ' + esc(r.nombre) + '. El pedido ' + esc(r.numero) + ' ya está pagado, no tienes que hacer nada más.'],
+      contraentrega: ['Pagas al recibir', 'El pedido ' + esc(r.numero) + ' es contraentrega: lo pagas cuando te lo entreguemos.'],
+      cancelado: ['Pedido cancelado', 'El pedido ' + esc(r.numero) + ' fue cancelado. No hagas ningún pago.'],
+      sinvalor: ['Falta el valor', 'Todavía le estamos poniendo el valor a tu pedido ' + esc(r.numero) + '. No pagues aún; te avisamos.']
+    }[r.situacion];
+    if (T) return abrirHoja(gracias(T[0], T[1]));
+    var paso = function(k, t, c){ return '<div class="pg-paso"><i>' + k + '</i><div><b>' + t + '</b>' + c + '</div></div>'; };
+    abrirHoja('<div class="sh-head"><div><b>Hola ' + esc(r.nombre) + ' 👋</b><small>Pago del pedido ' + esc(r.numero) + '</small></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✕</button></div>'+
+      '<div class="sh-body">'+
+        '<div class="pg-tot"><small>Total a pagar</small><b>' + pesos(r.total) + '</b><button type="button" onclick="copiar(\'' + r.total + '\',\'Valor copiado\')">Copiar valor</button></div>'+
+        '<details class="pg-det"><summary>Ver los productos</summary>' + r.items.map(function(i){ return '<div><span>' + i.cantidad + ' × ' + esc(i.nombre) + '</span><b>' + pesos(i.valor) + '</b></div>'; }).join('') + (r.descuento ? '<div><span>Descuento</span><b>−' + pesos(r.descuento) + '</b></div>' : '') + '</details>'+
+        paso(1, 'Paga desde la app de tu banco',
+          (r.llave ? '<p>Escoge pagar con <b>llave</b> y pega esta:</p><div class="pg-llave"><span>' + esc(r.llave) + '</span><button type="button" onclick="copiar(PAG.llave,\'Llave copiada\')">Copiar</button></div>' : '') +
+          (r.qr ? '<p>' + (r.llave ? 'O e' : 'E') + 'scanea este QR desde otro celular. Si tu app deja leer un QR guardado, descárgalo.</p><img class="pg-qr" alt="Código QR para pagar" src="' + r.qr + '"><a class="btn ghost" style="width:100%" download="QR ' + esc(CFG.negocio) + (/^data:image\/jpeg/.test(r.qr) ? '.jpg' : '.png') + '" href="' + r.qr + '">Descargar QR</a>' : ''))+
+        paso(2, 'Revisa el nombre y el valor', '<p>Antes de confirmar debe salir <b>' + esc(r.titular) + '</b> (puede verse con asteriscos). Si sale otro nombre, no pagues. Escribe el valor exacto: <b>' + pesos(r.total) + '</b>.</p>')+
+        paso(3, 'Mándanos el comprobante', '<p>Toca el botón verde y adjunta la foto del comprobante en el chat.</p>')+
+      '</div><div class="sh-foot" style="display:block"><a class="btn wa" style="width:100%" target="_blank" rel="noopener" href="' + waPago('Hola! Ya pagué el pedido *' + r.numero + '* por *' + pesos(r.total) + '*. Aquí va el comprobante 👇') + '">Ya pagué · enviar comprobante</a>'+
+      '<a class="pg-otra" target="_blank" rel="noopener" href="' + waPago('Hola! Prefiero pagar *contraentrega* el pedido *' + r.numero + '* (' + pesos(r.total) + ').') + '">Prefiero pagar contraentrega</a></div>');
+  }, function(err){ abrirHoja(gracias('No pudimos abrir el pago', esc((err && err.message) || 'Revisa tu internet y vuelve a abrir el link.'))); });
+}
+function pesos(n){ return '$' + Math.round(Number(n)||0).toLocaleString('es-CO'); }
+function waPago(t){ return 'https://wa.me/' + encodeURIComponent(PAG.whatsapp) + '?text=' + encodeURIComponent(t); }
+function copiar(t, msg){
+  var viejo = function(){
+    var a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.appendChild(a); a.focus(); a.select(); a.setSelectionRange(0, 999);
+    var ok = false; try { ok = document.execCommand('copy'); } catch(e) {} a.remove(); toast(ok ? '✓ ' + msg : 'Mantén presionado el texto para copiarlo');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('✓ ' + msg); }, viejo); else viejo();
+}
+
 /* =================== CALIFICAR (link personal ?opinar=P-0006&c=xxxx) =================== */
 var OPI = null, ETIQ = ['', 'Malo', 'Regular', 'Bien', 'Muy bien', '¡Excelente!'];
 abrirCalificacion();
+setTimeout(abrirPago, 0);   // al final: necesita que toda la página esté lista
 function abrirCalificacion(){
   var num = CFG.opinar, cod = CFG.codigo;
   if (!num) { try { var q = new URLSearchParams(location.search); num = q.get('opinar'); cod = q.get('c'); } catch(e) {} }
@@ -562,19 +619,22 @@ function abrirCarrito(){
       '<div class="field"><label>Celular (WhatsApp)</label><input class="in" id="d_cel" maxlength="20" inputmode="tel" placeholder="300 123 4567" value="'+esc(datos.celular||'')+'"></div></div>'+
       '<div class="hint" style="margin:-8px 0 14px">Por ahí te avisamos cuando tu pedido esté listo.</div>'+
       '<div class="field" id="f_pago"><label>¿Cómo deseas pagar?</label><div class="chips" id="pagos">'+
-        (CFG.pagos||[]).map(function(f){ return '<button type="button" class="chip'+(datos.pago===f?' on':'')+'" data-v="'+f+'" onclick="setPago(this)">'+(ICO_PAGO[f]||'')+' '+f+'</button>'; }).join('')+
-      '</div><div class="hint">Pagas cuando te entreguemos el pedido.</div></div>'+
+        (CFG.pagos||[]).map(function(f){ return '<button type="button" class="chip'+(datos.pago===f?' on':'')+'" data-v="'+f+'" onclick="setPago(this)">'+(ICO_PAGO[f]||'')+' '+(NOM_PAGO[f]||f)+'</button>'; }).join('')+
+      '</div><div class="hint" id="payExp">'+((CFG.pagos||[]).indexOf(datos.pago)>=0?(EXP_PAGO[datos.pago]||''):'')+'</div></div>'+
       '<div class="field"><label>Nota <em>(opcional)</em></label><input class="in" id="d_nota" maxlength="300" placeholder="Ej: lo necesito para el viernes"></div>';
   }
   h += '</div>';
   if (carrito.length) h += '<div class="sh-foot"><button class="btn main" id="btnEnviar" onclick="enviar()">Enviar pedido</button></div>';
   abrirHoja(h); $('sheet').dataset.cat = '';
 }
-var ICO_PAGO = {'Efectivo':'💵','Nequi':'📲','Daviplata':'📲','Transferencia':'🏦'};
+var ICO_PAGO = {'Pago anticipado':'📲','Contraentrega':'🤝'};
+var NOM_PAGO = {'Pago anticipado':'Pagar antes (QR o llave)'};
+var EXP_PAGO = {'Pago anticipado':'Te mandamos por WhatsApp el valor total y un link con el QR y la llave. Pagas desde tu banco y empezamos con tu pedido apenas veamos el pago.','Contraentrega':'Pagas cuando te entreguemos el pedido.'};
+function expPago(){ var e = $('payExp'); if (e) e.textContent = (CFG.pagos||[]).indexOf(datos.pago) >= 0 ? (EXP_PAGO[datos.pago] || '') : ''; }
 function setPago(b){
   datos.pago = b.dataset.v; guardarLocal();
   [].forEach.call(document.querySelectorAll('#pagos .chip'), function(x){ x.classList.toggle('on', x === b); });
-  $('pagos').classList.remove('err');
+  $('pagos').classList.remove('err'); expPago();
 }
 function cantItem(i,d){ carrito[i].cantidad = Math.max(1,Math.min(999,carrito[i].cantidad+d)); guardarYRepintar(); }
 function quitar(i){ carrito.splice(i,1); guardarYRepintar(); if(!carrito.length) cerrar(); }
@@ -627,7 +687,7 @@ function exito(r, pedido){
   carrito = []; guardarCarrito();
   abrirHoja('<div class="sh-body"><div class="done"><div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>'+
     '<h3>¡Pedido recibido!</h3><div class="num">'+esc(r.numero)+'</div>'+
-    '<p>'+r.productos+' productos · '+r.unidades+' unidades · pago: <b>'+esc(pedido.pago)+'</b><br>Te escribimos al '+esc(pedido.celular)+' cuando esté listo, con el valor total.<br>Guarda este número por si preguntas por tu pedido.</p>'+
+    '<p>'+r.productos+' productos · '+r.unidades+' unidades · pago: <b>'+esc(pedido.pago)+'</b><br>Te escribimos al '+esc(pedido.celular)+' '+(pedido.pago === 'Pago anticipado' ? 'con el valor total y el link para pagar.' : 'cuando esté listo, con el valor total. Lo pagas al recibirlo.')+'<br>Guarda este número por si preguntas por tu pedido.</p>'+
     wa+'<button class="btn ghost" style="width:100%" onclick="cerrar()">Hacer otro pedido</button></div></div>');
 }
 
