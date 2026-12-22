@@ -135,6 +135,19 @@
   .chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .chips.err .chip{border-color:#fca5a5}
   .chip small{display:block;font-weight:500;font-size:11px;opacity:.7}
+  .prods{display:grid;gap:8px}
+  .prod{border:1.5px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;transition:.12s}.prod:hover{border-color:#9a9890}
+  .prod button{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:12px}
+  .prod button span{flex:1;min-width:0}.prod b{display:block;font-size:15px;line-height:1.25}.prod small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+  .prod strong{font-size:15.5px;white-space:nowrap}
+  .prod a{display:block;padding:0 14px 11px;font-size:12.5px;font-weight:700;color:#8a6a1f}
+  .prod.on{border-color:#0b0b0b;background:#0b0b0b;color:#fff}.prod.on small{color:#c9c6bd}.prod.on strong,.prod.on a{color:#e8c873}
+  .prod.ago{opacity:.55}.prods.err .prod{border-color:#fca5a5}
+  .btn.vercat{width:100%;background:#f8f0dc;color:#6b5420;margin-bottom:9px}
+  .addnota{text-align:center;font-size:12.5px;color:var(--muted);margin-top:7px}.addnota:empty{display:none}
+  .cat .desde{display:block;margin-top:7px;font-weight:800;font-size:13.5px;color:#8a6a1f}
+  .item .pr{font-style:normal;font-weight:800;font-size:13.5px;display:block;margin-top:3px}.item .pr.cot{color:#8a6a1f;font-weight:700}.item .pr.ag{color:#dc2626}
+  .cartot{display:flex;justify-content:space-between;align-items:center;background:#0b0b0b;color:#fff;border-radius:14px;padding:13px 16px;margin-top:14px;font-weight:700}.cartot b{font-size:22px}.cartot small{display:block;font-weight:500;font-size:12px;color:#c9c6bd}
   .chip.card{border-radius:12px;text-align:left}
   .colors{display:flex;flex-wrap:wrap;gap:10px}
   .sw{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;border:0;background:none;padding:0;font-size:11px;color:var(--muted);width:54px}
@@ -234,7 +247,7 @@
     <div class="tip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8913a" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       <span><b>Android:</b> Ajustes → <b>Acerca del teléfono</b> → Nombre del modelo.</span></div>
   </div>
-  <footer>Pedidos <span id="negocio2"></span> · los productos se confirman al entregar</footer>
+  <footer>Pedidos <span id="negocio2"></span> · sujeto a disponibilidad</footer>
 </main>
 
 <div class="bar" id="bar">
@@ -292,37 +305,37 @@ var COLORES = [
 ];
 
 var CATS = [
-  {id:'vidrio', nombre:'Vidrios', desc:'Templados, full glue, privacidad, cámara', tint:'#141414', tag:'Más pedido',
+  {id:'vidrio', nombre:'Vidrios', desc:'Normales, completos, antiespía y de cámara', tint:'#141414', tag:'Más pedido',
     campos:[
-      {k:'tipo',l:'Tipo de vidrio',t:'cards',req:1,op:[['Normal (templado)','El clásico'],['Full glue / OG 9D','Borde negro, cubre todo'],['Privacidad','Anti-espía, no se ve de lado'],['Cerámico / Mate','Flexible, no refleja'],['Protector de cámara','Para los lentes']]},
+      {k:'tipo',l:'Tipo de vidrio',t:'cards',req:1,op:[['Vidrio normal','Transparente, el básico'],['Vidrio completo 9D','Borde negro, tapa toda la pantalla'],['Antiespía','El de al lado no ve tu pantalla'],['Cerámico mate','Flexible y sin reflejos'],['Vidrio para la cámara','Protege los lentes de atrás']]},
       {k:'marca',l:'Marca del celular',t:'chips',req:1,op:MARCAS},
       {k:'modelo',l:'Modelo exacto',t:'modelo',req:1},
       {k:'cantidad',l:'Cantidad',t:'qty'}
     ]},
-  {id:'estuche', nombre:'Estuches', desc:'Transparentes, MagSafe, silicona, antichoque', tint:'#141414', tag:'Colores',
+  {id:'estuche', nombre:'Estuches', desc:'Transparentes, silicona, antigolpes, con diseño', tint:'#141414', tag:'Colores',
     campos:[
-      {k:'tipo',l:'Tipo de estuche',t:'cards',req:1,op:[['Transparente','Se ve el celular'],['Transparente MagSafe','Con aro magnético'],['Silicona','Suave por dentro'],['Antichoque','Esquinas reforzadas'],['Con diseño','Estampado / dibujos']]},
+      {k:'tipo',l:'Tipo de estuche',t:'cards',req:1,op:[['Transparente','Se ve el color del celular'],['Transparente con imán (MagSafe)','Para cargador o soporte magnético'],['Silicona','De color, suave al tacto'],['Antigolpes','Esquinas reforzadas'],['Con diseño','Dibujos y estampados']]},
       {k:'marca',l:'Marca del celular',t:'chips',req:1,op:MARCAS},
       {k:'modelo',l:'Modelo exacto',t:'modelo',req:1},
+      {k:'ref',l:'¿Cuál diseño te gustó?',t:'ref'},
       {k:'color',l:'Color',t:'color',req:1},
       {k:'cantidad',l:'Cantidad',t:'qty'}
     ]},
   {id:'cargador', nombre:'Cargadores', desc:'Completos, cabezal o solo cable', tint:'#141414',
     campos:[
-      {k:'tipo',l:'¿Qué necesitas?',t:'chips',req:1,op:['Cargador completo','Solo cabezal','Solo cable','Cargador de carro','Power bank']},
+      {k:'tipo',l:'¿Qué necesitas?',t:'cards',req:1,op:[['Cargador completo','Cabezal y cable'],['Cargador completo carga rápida','Cabezal y cable, carga más rápido'],['Solo cabezal','Lo que va a la pared'],['Solo cable','Sin cabezal'],['Cargador para el carro','Va en el encendedor'],['Batería portátil (power bank)','Carga sin enchufe']]},
       {k:'conector',l:'Entrada de tu celular',t:'cards',req:1,op:[['USB-C','La mayoría de Android y iPhone 15+'],['Lightning','iPhone 14 o anterior'],['Micro USB','Celulares viejitos'],['No sé','Te ayudamos']]},
-      {k:'potencia',l:'Carga',t:'chips',op:['Normal','Carga rápida']},
       {k:'cantidad',l:'Cantidad',t:'qty'}
     ]},
   {id:'audifono', nombre:'Audífonos', desc:'Inalámbricos, de cable, diadema', tint:'#141414',
     campos:[
-      {k:'tipo',l:'Tipo',t:'chips',req:1,op:['Inalámbricos (de botón)','De cable','Diadema','Manos libres']},
+      {k:'tipo',l:'Tipo',t:'cards',req:1,op:[['Inalámbricos con estuche','Pequeños, van en el oído'],['De cable','Se conectan al celular'],['De diadema','Grandes, cubren la oreja']]},
       {k:'color',l:'Color',t:'color',lim:['Negro','Blanco','Azul','Rosado','Cualquiera']},
       {k:'cantidad',l:'Cantidad',t:'qty'}
     ]},
   {id:'parlante', nombre:'Parlantes', desc:'Bluetooth, pequeños y grandes', tint:'#141414',
     campos:[
-      {k:'tipo',l:'Tamaño',t:'chips',req:1,op:['Pequeño / bolsillo','Mediano','Grande / fiesta']},
+      {k:'tipo',l:'Tamaño',t:'cards',req:1,op:[['Parlante pequeño','Para llevar en el bolso'],['Parlante mediano','Para la casa'],['Parlante grande','Para fiestas']]},
       {k:'color',l:'Color',t:'color',lim:['Negro','Azul','Rojo','Verde','Cualquiera']},
       {k:'cantidad',l:'Cantidad',t:'qty'}
     ]},
@@ -344,11 +357,102 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){retur
 function $(id){return document.getElementById(id)}
 function cat(id){for(var i=0;i<CATS.length;i++) if(CATS[i].id===id) return CATS[i];}
 
+/* =================== PRECIOS (los nombres, precios y links salen del panel) =================== */
+function normP_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g, ''); }
+/** "iPhone 12 / 12 Pro" o "A15, A16" -> ['12','12pro'] (sin la marca, para que "15 pro max" = "iPhone 15 ProMax") */
+function modelosP_(s) {
+  return String(s || '').split(/[\/,]/).map(function (x) {
+    return normP_(x).replace(/^(apple|iphone|samsung|galaxy|xiaomi|motorola|moto|huawei|honor|oppo|realme|tecno|infinix|vivo|zte)+/, '');
+  }).filter(String);
+}
+/** Busca el precio de un producto: gana la fila más específica (modelo > marca > tipo). null = sin precio, hay que cotizar. */
+function precioDe_(L, it) {
+  var seg = String(it.tipo || '').split(' · ').map(normP_), mods = modelosP_(it.modelo), mejor = null, pts = -1;
+  if (it.marca === 'Otra') return null;   // celular que no está en la lista: siempre se cotiza
+  L.forEach(function (r) {
+    if (r.categoria !== it.categoria) return;
+    var rs = r.tipo.split(' · ').map(normP_);
+    if (!rs.every(function (x) { return seg.indexOf(x) >= 0; })) return;
+    if (r.marca && r.marca !== it.marca) return;
+    if (r.modelo && !modelosP_(r.modelo).some(function (m) { return mods.indexOf(m) >= 0; })) return;
+    var p = rs.length + (r.marca ? 10 : 0) + (r.modelo ? 100 : 0);
+    if (p > pts) { pts = p; mejor = r; }
+  });
+  return mejor;
+}
+var CATALOGO = '(catálogo)';
+function catCfg(c){ return (CFG.precios||[]).filter(function(r){ return r.categoria === c.nombre; }); }
+/* Productos de una categoría: los del panel; si todavía no hay, los de fábrica (sin precio). */
+function prods(c){
+  var L = catCfg(c).filter(function(r){ return !r.marca && r.tipo !== CATALOGO; });
+  if ((CFG.precios||[]).length) return L.filter(function(r){ return r.estado !== 'NO'; });
+  var f = c.campos.filter(function(x){ return x.k === 'tipo'; })[0];
+  return f ? f.op.map(function(o){ return {categoria:c.nombre, tipo:o[0], desc:o[1], precio:null, estado:'SI', link:''}; }) : [];
+}
+function linkCat(c){ var r = catCfg(c).filter(function(x){ return x.tipo === CATALOGO; })[0]; return r ? r.link : ''; }
+function prod(c, tipo){ return prods(c).filter(function(r){ return r.tipo === tipo; })[0]; }
+/* {precio, estado} de un artículo; precio null = por confirmar */
+function buscarP(i){ return precioDe_(CFG.precios||[], {categoria:i.categoria, tipo:i.tipo, marca:i.marca, modelo:i.modelo}); }
+function precioItem(i){ var r = buscarP(i); return r && r.precio ? r.precio * i.cantidad : null; }
+function agotado(i){ var r = buscarP(i); return !!(r && r.estado !== 'SI'); }
+/* Lo que se ve junto al nombre: exacto si ya escogió el celular, "Desde" si cambia según el modelo */
+function textoPrecio(c, r, v){
+  var F = catCfg(c).filter(function(x){ return x.tipo === r.tipo && x.estado === 'SI' && x.precio; });
+  var conCel = c.id === 'vidrio' || c.id === 'estuche';
+  if (conCel && v && v.marca && (v.modelo || !F.some(function(x){ return x.marca === v.marca && x.modelo; }))) {
+    var e = buscarP({categoria:c.nombre, tipo:r.tipo, marca:v.marca, modelo:v.modelo});
+    if (e && e.estado !== 'SI') return 'Agotado';
+    return e && e.precio ? pesos(e.precio) : '';
+  }
+  if (r.estado === 'AGOTADO' && !F.length) return 'Agotado';
+  if (!F.length) return '';
+  var min = Math.min.apply(null, F.map(function(x){ return x.precio; })), max = Math.max.apply(null, F.map(function(x){ return x.precio; }));
+  return (min < max ? 'Desde ' : '') + pesos(min);
+}
+function totalCar(){   // {total, falta: cuántos sin precio, ago: agotados}
+  var t = {total:0, falta:0, ago:0};
+  carrito.forEach(function(i){ var p = precioItem(i); if (agotado(i)) t.ago++; if (p === null) t.falta++; else t.total += p; });
+  return t;
+}
+function pintarGrid(){
+  $('grid').innerHTML = CATS.filter(function(c){ return c.id === 'otro' || prods(c).length; }).map(function(c){
+    var F = catCfg(c).filter(function(r){ return r.precio && r.estado === 'SI'; });
+    var min = F.length ? Math.min.apply(null, F.map(function(r){ return r.precio; })) : 0;
+    var d = c.id === 'otro' || !catCfg(c).length ? c.desc : prods(c).slice(0,3).map(function(r){ return r.tipo; }).join(', ');
+    return '<button class="cat" style="--tint:'+c.tint+'" onclick="abrirCat(\''+c.id+'\')">'+
+      (c.tag?'<span class="tag">'+c.tag+'</span>':'')+
+      '<div class="ill">'+ILL[c.id]+'</div><b>'+c.nombre+'</b><small>'+esc(d)+'</small>'+(min?'<span class="desde">Desde '+pesos(min)+'</span>':'')+'</button>';
+  }).join('');
+}
+/* Botón de agregar con el precio de lo que lleva escogido */
+function itemActual(){
+  var c = actual.cat, v = actual.val;
+  return {categoria:c.nombre, tipo:v.tipo||'', marca:v.marca||'', modelo:v.modelo||'', cantidad:Math.max(1,Math.min(999,parseInt(v.cantidad,10)||1))};
+}
+function pintarBoton(){
+  var b = $('btnAdd'); if (!b || !actual) return;
+  var i = itemActual(), ago = i.tipo && agotado(i), p = i.tipo ? precioItem(i) : null;
+  // falta el celular y el precio cambia según cuál sea: no prometer un valor todavía
+  var r = prod(actual.cat, i.tipo), porCel = !ago && !i.modelo && r && /^Desde/.test(textoPrecio(actual.cat, r, null));
+  if (porCel) { b.disabled = false; b.textContent = 'Agregar al pedido'; $('addNota').textContent = textoPrecio(actual.cat, r, null) + ' según tu celular'; return; }
+  b.disabled = !!ago;
+  b.textContent = ago ? 'Agotado por ahora' : p !== null ? 'Agregar · ' + pesos(p) : 'Agregar al pedido';
+  $('addNota').textContent = !ago && p === null && i.tipo && (CFG.precios||[]).length ? 'Este te lo cotizamos: te confirmamos el valor por WhatsApp.' : p !== null && i.cantidad > 1 && !ago ? pesos(p / i.cantidad) + ' cada uno' : '';
+}
+
 /* =================== INICIO =================== */
 $('negocio').textContent = CFG.negocio; $('negocio2').textContent = CFG.negocio;
 $('eslogan').textContent = CFG.eslogan;
 document.title = 'Pedidos · ' + CFG.negocio;
-if (!EN_GAS && !CON_API) $('demo').hidden = false;
+if (!EN_GAS && !CON_API) {
+  $('demo').hidden = false;
+  // Vista de prueba: precios INVENTADOS, solo para ver cómo queda. Los reales salen del panel.
+  CFG.precios = [['Vidrios','Vidrio normal','','',10000,'SI','Transparente, el básico'],['Vidrios','Vidrio completo 9D','','',15000,'SI','Borde negro, tapa toda la pantalla'],['Vidrios','Antiespía','','',20000,'SI','El de al lado no ve tu pantalla'],['Vidrios','Antiespía','iPhone','iPhone 17 Pro Max, iPhone 16 Pro Max',30000,'SI',''],['Vidrios','Cerámico mate','','',18000,'AGOTADO','Flexible y sin reflejos'],
+    ['Estuches',CATALOGO,'','',null,'SI','','https://example.com/catalogo'],['Estuches','Silicona','','',25000,'SI','De color, suave al tacto'],['Estuches','Con diseño','','',35000,'SI','Dibujos y estampados'],
+    ['Cargadores','Cargador completo','','',40000,'SI','Cabezal y cable'],['Cargadores','Solo cable','','',15000,'SI','Sin cabezal'],['Parlantes','Parlante pequeño','','',null,'SI','Para llevar en el bolso'],
+    ['Audífonos','Inalámbricos con estuche','','',60000,'SI','Pequeños, van en el oído','https://example.com/video']]
+    .map(function(a){ return {categoria:a[0],tipo:a[1],marca:a[2],modelo:a[3],precio:a[4],estado:a[5],desc:a[6],link:a[7]||''}; });
+}
 
 /* Titular: la segunda línea va cambiando de frase (cortas para que no salten de renglón en el celular) */
 /* =================== LLAMADAS (Apps Script, GitHub o vista de prueba) =================== */
@@ -359,11 +463,12 @@ function llamar(fn, args, ok, fail){
   else setTimeout(function(){ demoTienda(fn, args, ok, fail); }, 300);
 }
 function demoTienda(fn, args, ok, fail){
+  if (fn === 'configTienda') return ok({precios:CFG.precios, pagos:CFG.pagos});
   if (fn === 'listarOpiniones') return ok({total:3, promedio:4.7, opiniones:[
     {cliente:'Laura G.', estrellas:5, comentario:'Me llegó el vidrio exacto para mi 15 Pro, súper rápido.', fecha:'14/12/2026'},
     {cliente:'Andrés R.', estrellas:5, comentario:'El estuche MagSafe quedó perfecto. Muy recomendado.', fecha:'12/12/2026'},
     {cliente:'Camila T.', estrellas:4, comentario:'Buen precio y me avisaron apenas estuvo listo.', fecha:'10/12/2026'}]});
-  if (fn === 'infoPago') return ok({numero:args[0], nombre:'Laura', total:70000, whatsapp:'573001234567', situacion:'pagar', qr:'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="white" d="M0 0h9v9H0z"/><path d="M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1zM5 5h1v1H5zM7 6h1v2H7z"/></svg>'), llave:'@blackbox123', titular:'Nombre del titular', descuento:5000, items:[{cantidad:2,nombre:'Vidrios · Privacidad · iPhone 15 Pro',valor:40000},{cantidad:1,nombre:'Estuches · Silicona',valor:35000}]});
+  if (fn === 'infoPago') return ok({numero:args[0], nombre:'Laura', total:demoTienda.total||70000, whatsapp:'573001234567', situacion:'pagar', qr:'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="white" d="M0 0h9v9H0z"/><path d="M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1zM5 5h1v1H5zM7 6h1v2H7z"/></svg>'), llave:'@blackbox123', titular:'Nombre del titular', descuento:5000, items:[{cantidad:2,nombre:'Vidrios · Privacidad · iPhone 15 Pro',valor:40000},{cantidad:1,nombre:'Estuches · Silicona',valor:35000}]});
   if (fn === 'infoOpinion') return ok({numero:args[0], nombre:'Laura', yaOpino:false, entregado:true});
   if (fn === 'guardarOpinion') return ok({ok:true});
   fail({message:'demo'});
@@ -404,7 +509,7 @@ function abrirPago(){
     }[r.situacion];
     if (T) return abrirHoja(gracias(T[0], T[1]));
     var paso = function(k, t, c){ return '<div class="pg-paso"><i>' + k + '</i><div><b>' + t + '</b>' + c + '</div></div>'; };
-    abrirHoja('<div class="sh-head"><div><b>Hola ' + esc(r.nombre) + ' 👋</b><small>Pago del pedido ' + esc(r.numero) + '</small></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✕</button></div>'+
+    abrirHoja('<div class="sh-head"><div><b>' + (CFG.recien ? '✅ ¡Pedido ' + esc(r.numero) + ' recibido!' : 'Hola ' + esc(r.nombre) + ' 👋') + '</b><small>' + (CFG.recien ? 'Págalo y empezamos a prepararlo' : 'Pago del pedido ' + esc(r.numero)) + '</small></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✕</button></div>'+
       '<div class="sh-body">'+
         '<div class="pg-tot"><small>Total a pagar</small><b>' + pesos(r.total) + '</b><button type="button" onclick="copiar(\'' + r.total + '\',\'Valor copiado\')">Copiar valor</button></div>'+
         '<details class="pg-det"><summary>Ver los productos</summary>' + r.items.map(function(i){ return '<div><span>' + i.cantidad + ' × ' + esc(i.nombre) + '</span><b>' + pesos(i.valor) + '</b></div>'; }).join('') + (r.descuento ? '<div><span>Descuento</span><b>−' + pesos(r.descuento) + '</b></div>' : '') + '</details>'+
@@ -486,13 +591,12 @@ if (CON_API) api('configTienda', [], function(c){
   for (var k in c) CFG[k] = c[k];
   $('negocio').textContent = CFG.negocio; $('negocio2').textContent = CFG.negocio; $('eslogan').textContent = CFG.eslogan;
   document.title = 'Pedidos · ' + CFG.negocio;
+  pintarGrid(); pintarBarra();
+  // si ya estaba mirando un producto cuando llegaron los precios, se le muestran sin borrar lo escrito
+  if ($('sheet').classList.contains('show') && actual && $('sheet').dataset.cat === actual.cat.id) { guardarEscrito(); pintarCat(); }
 }, function(){});
 
-$('grid').innerHTML = CATS.map(function(c){
-  return '<button class="cat" style="--tint:'+c.tint+'" onclick="abrirCat(\''+c.id+'\')">'+
-    (c.tag?'<span class="tag">'+c.tag+'</span>':'')+
-    '<div class="ill">'+ILL[c.id]+'</div><b>'+c.nombre+'</b><small>'+c.desc+'</small></button>';
-}).join('');
+pintarGrid();
 pintarBarra();
 
 /* =================== HOJA (abrir/cerrar) =================== */
@@ -513,14 +617,28 @@ function pintarCat(){
   var c = actual.cat, v = actual.val;
   var h = '<div class="sh-head" style="--tint:'+c.tint+'"><div class="ill">'+ILL[c.id]+'</div><div><b>'+c.nombre+'</b><small>'+c.desc+'</small></div><button class="x" onclick="cerrar()" aria-label="Cerrar">✕</button></div><div class="sh-body">';
   c.campos.forEach(function(f){
+    var elegido = prod(c, v.tipo), verCat = (elegido && elegido.link) || linkCat(c);
+    if (f.t==='ref') {   // estuches: escoge en el catálogo y pega el link o la referencia
+      h += '<div class="field" id="f_ref"><label>'+f.l+(verCat?'':' <em>(opcional)</em>')+'</label>'+
+        (verCat ? '<a class="btn vercat" target="_blank" rel="noopener noreferrer" href="'+esc(verCat)+'">👀 Ver los diseños disponibles</a>' : '')+
+        '<input class="in" id="in_ref" maxlength="400" placeholder="Pega el link o escribe cuál es" value="'+esc(v.ref||'')+'" oninput="actual.val.ref=this.value;this.classList.remove(\'err\')" autocomplete="off">'+
+        '<div class="hint">'+(verCat?'Abre los diseños, copia el link del que te guste y pégalo aquí. También sirve el nombre o la referencia.':'Si viste uno en internet, pega aquí el link.')+'</div></div>';
+      return;
+    }
     h += '<div class="field" id="f_'+f.k+'"><label>'+f.l+(f.req?'':' <em>(opcional)</em>')+'</label>';
-    if (f.t==='chips' || f.t==='cards') {
+    if (f.k==='tipo') {
+      h += '<div class="prods">'+prods(c).map(function(o){
+        var px = textoPrecio(c, o, v);
+        return '<div class="prod'+(v.tipo===o.tipo?' on':'')+(px==='Agotado'?' ago':'')+'"><button type="button" onclick="setV(\'tipo\',this.dataset.v)" data-v="'+esc(o.tipo)+'"><span><b>'+esc(o.tipo)+'</b>'+(o.desc?'<small>'+esc(o.desc)+'</small>':'')+'</span>'+(px?'<strong>'+px+'</strong>':'')+'</button>'+
+          (o.link&&c.id!=='estuche'?'<a target="_blank" rel="noopener noreferrer" href="'+esc(o.link)+'">▶ Ver foto o video</a>':'')+'</div>';
+      }).join('')+'</div>'+(c.id!=='estuche'&&linkCat(c)?'<a class="btn vercat" style="margin-top:10px" target="_blank" rel="noopener noreferrer" href="'+esc(linkCat(c))+'">👀 Ver fotos y videos</a>':'');
+    } else if (f.t==='chips' || f.t==='cards') {
       h += '<div class="chips">'+f.op.map(function(o){
         var val = Array.isArray(o)?o[0]:o, sub = Array.isArray(o)?o[1]:'';
         return '<button type="button" class="chip'+(f.t==='cards'?' card':'')+(v[f.k]===val?' on':'')+'" onclick="setV(\''+f.k+'\',this.dataset.v)" data-v="'+esc(val)+'">'+esc(val)+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
       }).join('')+'</div>';
     } else if (f.t==='modelo') {
-      h += '<input class="in" id="in_modelo" list="dl_modelos" placeholder="Ej: '+(v.marca==='iPhone'?'iPhone 15 Pro Max':'A15, Redmi Note 13...')+'" value="'+esc(v.modelo||'')+'" oninput="actual.val.modelo=this.value;this.classList.remove(\'err\')" autocomplete="off">'+
+      h += '<input class="in" id="in_modelo" list="dl_modelos" placeholder="Ej: '+(v.marca==='iPhone'?'iPhone 15 Pro Max':'A15, Redmi Note 13...')+'" value="'+esc(v.modelo||'')+'" oninput="actual.val.modelo=this.value;this.classList.remove(\'err\');pintarBoton()" onchange="guardarEscrito();pintarCat()" autocomplete="off">'+
            '<datalist id="dl_modelos">'+((MODELOS[v.marca]||[]).map(function(m){return '<option value="'+esc(m)+'">'}).join(''))+'</datalist>'+
            '<div class="hint">Escríbelo tal cual sale en el celular. Un Pro y un Pro Max NO usan el mismo vidrio.</div>';
     } else if (f.t==='color') {
@@ -533,52 +651,59 @@ function pintarCat(){
     } else if (f.t==='texto') {
       h += '<textarea class="in" id="in_detalle" maxlength="200" placeholder="'+esc(f.ph||'')+'" oninput="actual.val.detalle=this.value;this.classList.remove(\'err\')">'+esc(v.detalle||'')+'</textarea>';
     } else if (f.t==='qty') {
-      h += '<div class="qty" style="width:max-content"><button type="button" onclick="cant(-1)">−</button><input id="in_cant" type="number" min="1" max="999" value="'+(v.cantidad||1)+'" oninput="actual.val.cantidad=this.value"><button type="button" onclick="cant(1)">+</button></div>';
+      h += '<div class="qty" style="width:max-content"><button type="button" onclick="cant(-1)">−</button><input id="in_cant" type="number" min="1" max="999" value="'+(v.cantidad||1)+'" oninput="actual.val.cantidad=this.value;pintarBoton()"><button type="button" onclick="cant(1)">+</button></div>';
     }
     h += '</div>';
   });
   h += '<div class="field"><label>Algo más <em>(opcional)</em></label><input class="in" id="in_extra" maxlength="120" placeholder="Ej: que sea con diseño de flores, el más resistente..." value="'+esc(v.extra||'')+'" oninput="actual.val.extra=this.value"></div>';
-  h += '</div><div class="sh-foot"><button class="btn main" onclick="agregar()">Agregar al pedido</button></div>';
+  h += '</div><div class="sh-foot" style="display:block"><button class="btn main" style="width:100%" id="btnAdd" onclick="agregar()">Agregar al pedido</button><div class="addnota" id="addNota"></div></div>';
   var abierto = $('sheet').classList.contains('show') && $('sheet').dataset.cat===c.id;
   var scroll = abierto ? $('sheet').querySelector('.sh-body').scrollTop : 0;
   abrirHoja(h); $('sheet').dataset.cat = c.id;
   if (abierto) $('sheet').querySelector('.sh-body').scrollTop = scroll;
+  pintarBoton();
+}
+function guardarEscrito(){
+  var v = actual.val;
+  [['in_modelo','modelo'],['in_extra','extra'],['in_detalle','detalle'],['in_ref','ref'],['in_cant','cantidad']].forEach(function(x){ var e = $(x[0]); if (e) v[x[1]] = e.value; });
 }
 
 function setV(k, val){
   var v = actual.val;
-  // guardar lo que hay escrito antes de redibujar
-  var m = $('in_modelo'); if (m) v.modelo = m.value;
-  var e = $('in_extra'); if (e) v.extra = e.value;
-  var d = $('in_detalle'); if (d) v.detalle = d.value;
+  guardarEscrito();   // lo que hay escrito, antes de redibujar
   v[k] = val;
   if (k==='marca') v.modelo = (v.marca===datos.ultMarca ? (datos.ultModelo||'') : '');
   pintarCat();
 }
-function cant(d){ var i=$('in_cant'); var n=Math.max(1,Math.min(999,(parseInt(i.value,10)||1)+d)); i.value=n; actual.val.cantidad=n; }
+function cant(d){ var i=$('in_cant'); var n=Math.max(1,Math.min(999,(parseInt(i.value,10)||1)+d)); i.value=n; actual.val.cantidad=n; pintarBoton(); }
 
 function agregar(){
   var c = actual.cat, v = actual.val, falta = null;
   var m = $('in_modelo'); if (m) v.modelo = m.value.trim();
   var d = $('in_detalle'); if (d) v.detalle = d.value.trim();
   var e = $('in_extra'); if (e) v.extra = e.value.trim();
+  var rf = $('in_ref'); if (rf) v.ref = rf.value.trim();
+  if (v.tipo && !prod(c, v.tipo)) v.tipo = '';   // lo quitaron del panel mientras tanto
+  var conCatalogo = c.id === 'estuche' && ((prod(c, v.tipo)||{}).link || linkCat(c));
   c.campos.forEach(function(f){
+    if (f.t === 'ref' && conCatalogo && !v.ref && !falta) { falta = f; return; }
+    if (f.k === 'color' && v.ref) return;   // el diseño ya dice el color
     if (!f.req || falta) return;
     if (!v[f.k] || !String(v[f.k]).trim()) falta = f;
   });
   if (falta) {
     var box = $('f_'+falta.k);
     box.scrollIntoView({behavior:'smooth', block:'center'});
-    var el = box.querySelector('.in') || box.querySelector('.chips') || box.querySelector('.colors');
+    var el = box.querySelector('.in') || box.querySelector('.prods') || box.querySelector('.chips') || box.querySelector('.colors');
     if (el) { el.classList.add('err'); setTimeout(function(){ el.classList.remove('err'); }, 1800); }
     toast('Falta: ' + falta.l.toLowerCase());
     return;
   }
+  if (agotado(itemActual())) { toast('Ese está agotado por ahora'); return; }
   if (carrito.length >= CFG.maxItems) { toast('Máximo ' + CFG.maxItems + ' productos por pedido'); return; }
   var tipo = v.tipo || '';
   if (v.conector) tipo += (tipo?' · ':'') + v.conector;
-  if (v.potencia) tipo += ' · ' + v.potencia;
-  var detalle = [v.detalle, v.extra].filter(Boolean).join(' — ');
+  var detalle = [v.detalle, v.ref && 'Diseño: ' + v.ref, v.extra].filter(Boolean).join(' — ');
   carrito.push({
     cat:c.id, categoria:c.nombre, tipo:tipo, marca:v.marca||'', modelo:v.modelo||'',
     color:v.color||'', cantidad:Math.max(1,Math.min(999,parseInt(v.cantidad,10)||1)), detalle:detalle
@@ -595,7 +720,7 @@ function unidades(){ return carrito.reduce(function(s,i){return s+(+i.cantidad||
 function pintarBarra(){
   $('count').textContent = carrito.length;
   var u = unidades();
-  $('barSub').textContent = carrito.length + (carrito.length===1?' producto':' productos') + ' · ' + u + (u===1?' unidad':' unidades');
+  $('barSub').textContent = carrito.length + (carrito.length===1?' producto':' productos') + ' · ' + u + (u===1?' unidad':' unidades') + (function(t){ return t.total ? ' · ' + pesos(t.total) + (t.falta ? ' + por cotizar' : '') : ''; })(totalCar());
   $('bar').classList.toggle('show', carrito.length>0);
 }
 function resumenItem(i){
@@ -607,11 +732,13 @@ function abrirCarrito(){
   if (!carrito.length) h += '<div class="empty">Tu pedido está vacío.<br>Escoge algo de las categorías.</div>';
   carrito.forEach(function(it, idx){
     var c = cat(it.cat);
-    h += '<div class="item" style="--tint:'+c.tint+'"><div class="ill">'+ILL[it.cat]+'</div><div class="info"><b>'+esc(it.categoria)+'</b><small>'+esc(resumenItem(it))+'</small></div>'+
+    h += '<div class="item" style="--tint:'+c.tint+'"><div class="ill">'+ILL[it.cat]+'</div><div class="info"><b>'+esc(it.categoria)+'</b><small>'+esc(resumenItem(it))+'</small>'+(agotado(it)?'<em class="pr ag">Agotado: quítalo para continuar</em>':precioItem(it)!==null?'<em class="pr">'+pesos(precioItem(it))+'</em>':(CFG.precios||[]).length?'<em class="pr cot">Por cotizar</em>':'')+'</div>'+
       '<div class="qty sm"><button onclick="cantItem('+idx+',-1)">−</button><input value="'+it.cantidad+'" readonly><button onclick="cantItem('+idx+',1)">+</button></div>'+
       '<button class="del" onclick="quitar('+idx+')" aria-label="Quitar">✕</button></div>';
   });
   if (carrito.length) {
+    var tc = totalCar();
+    if (tc.total) h += '<div class="cartot"><span>'+(tc.falta?'Subtotal<small>+ '+tc.falta+(tc.falta===1?' producto':' productos')+' por cotizar</small>':'Total')+'</span><b>'+pesos(tc.total)+'</b></div>';
     h += '<button class="btn ghost" style="width:100%;margin-top:12px" onclick="cerrar()">+ Agregar otra cosa</button>';
     h += '<div class="divider">Tus datos</div>'+
       '<div class="field"><label>Nombre completo</label><input class="in" id="d_nombre" maxlength="80" placeholder="¿A nombre de quién?" value="'+esc(datos.nombre||'')+'"></div>'+
@@ -620,17 +747,24 @@ function abrirCarrito(){
       '<div class="hint" style="margin:-8px 0 14px">Por ahí te avisamos cuando tu pedido esté listo.</div>'+
       '<div class="field" id="f_pago"><label>¿Cómo deseas pagar?</label><div class="chips" id="pagos">'+
         (CFG.pagos||[]).map(function(f){ return '<button type="button" class="chip'+(datos.pago===f?' on':'')+'" data-v="'+f+'" onclick="setPago(this)">'+(ICO_PAGO[f]||'')+' '+(NOM_PAGO[f]||f)+'</button>'; }).join('')+
-      '</div><div class="hint" id="payExp">'+((CFG.pagos||[]).indexOf(datos.pago)>=0?(EXP_PAGO[datos.pago]||''):'')+'</div></div>'+
+      '</div><div class="hint" id="payExp">'+txtPago()+'</div></div>'+
       '<div class="field"><label>Nota <em>(opcional)</em></label><input class="in" id="d_nota" maxlength="300" placeholder="Ej: lo necesito para el viernes"></div>';
   }
   h += '</div>';
-  if (carrito.length) h += '<div class="sh-foot"><button class="btn main" id="btnEnviar" onclick="enviar()">Enviar pedido</button></div>';
+  if (carrito.length) h += '<div class="sh-foot"><button class="btn main" id="btnEnviar" onclick="enviar()">'+txtEnviar()+'</button></div>';
   abrirHoja(h); $('sheet').dataset.cat = '';
 }
 var ICO_PAGO = {'Pago anticipado':'📲','Contraentrega':'🤝'};
 var NOM_PAGO = {'Pago anticipado':'Pagar antes (QR o llave)'};
 var EXP_PAGO = {'Pago anticipado':'Te mandamos por WhatsApp el valor total y un link con el QR y la llave. Pagas desde tu banco y empezamos con tu pedido apenas veamos el pago.','Contraentrega':'Pagas cuando te entreguemos el pedido.'};
-function expPago(){ var e = $('payExp'); if (e) e.textContent = (CFG.pagos||[]).indexOf(datos.pago) >= 0 ? (EXP_PAGO[datos.pago] || '') : ''; }
+function completo(){ return carrito.length && !totalCar().falta; }
+function txtPago(){
+  if ((CFG.pagos||[]).indexOf(datos.pago) < 0) return '';
+  if (datos.pago === 'Pago anticipado' && completo()) return 'Al enviar te sale de una el QR y la llave para pagar ' + pesos(totalCar().total) + ' desde tu banco.';
+  return EXP_PAGO[datos.pago] || '';
+}
+function txtEnviar(){ return datos.pago === 'Pago anticipado' && completo() ? 'Pedir y pagar ' + pesos(totalCar().total) : 'Enviar pedido'; }
+function expPago(){ var e = $('payExp'); if (e) e.textContent = txtPago(); var b = $('btnEnviar'); if (b) b.textContent = txtEnviar(); }
 function setPago(b){
   datos.pago = b.dataset.v; guardarLocal();
   [].forEach.call(document.querySelectorAll('#pagos .chip'), function(x){ x.classList.toggle('on', x === b); });
@@ -652,6 +786,7 @@ function guardarYRepintar(){
 /* =================== ENVIAR =================== */
 function enviar(){
   if (enviando) return;
+  if (totalCar().ago) { toast('Quita lo que está agotado para continuar'); return; }
   var nombre = $('d_nombre').value.trim();
   if (!nombre) { $('d_nombre').classList.add('err'); $('d_nombre').focus(); toast('Escribe tu nombre'); return; }
   var cel = $('d_cel').value.trim();
@@ -661,7 +796,7 @@ function enviar(){
   }
   datos.nombre = nombre; datos.area = $('d_area').value.trim(); datos.celular = cel; guardarLocal();
   var pedido = {
-    cliente:nombre, area:datos.area, celular:datos.celular, nota:$('d_nota').value.trim(), pago:datos.pago,
+    cliente:nombre, area:datos.area, celular:datos.celular, nota:$('d_nota').value.trim(), pago:datos.pago, totalVisto: totalCar().total,
     items: carrito.map(function(i){ return {categoria:i.categoria,tipo:i.tipo,marca:i.marca,modelo:i.modelo,color:i.color,cantidad:i.cantidad,detalle:i.detalle}; })
   };
   enviando = true;
@@ -669,12 +804,16 @@ function enviar(){
 
   var ok = function(r){ enviando = false; exito(r, pedido); };
   var fallo = function(err){
-    enviando = false; b.disabled = false; b.textContent = 'Enviar pedido';
-    toast('No se pudo enviar: ' + ((err && err.message) || 'revisa tu internet'));
+    enviando = false; b.disabled = false; b.textContent = txtEnviar();
+    var m = (err && err.message) || 'revisa tu internet';
+    if (/PRECIOS:|Se agotó/.test(m)) {   // cambió algo en el panel: trae los precios nuevos y muestra el total al día
+      toast(m.replace(/^.*PRECIOS: ?/, ''));
+      llamar('configTienda', [], function(c){ CFG.precios = c.precios; CFG.pagos = c.pagos; pintarGrid(); guardarYRepintar(); });
+    } else toast('No se pudo enviar: ' + m);
   };
   if (EN_GAS) google.script.run.withSuccessHandler(ok).withFailureHandler(fallo).guardarPedido(pedido);
   else if (CON_API) api('guardarPedido', [pedido], ok, fallo);
-  else setTimeout(function(){ ok({ok:true, numero:'P-DEMO', productos:pedido.items.length, unidades:unidades()}); }, 700);
+  else setTimeout(function(){ demoTienda.total = totalCar().total; ok({ok:true, numero:'P-DEMO', productos:pedido.items.length, unidades:unidades(), total:totalCar().total, completo:!!completo(), codigoPago: completo() && pedido.pago === 'Pago anticipado' ? 'demo' : ''}); }, 700);
 }
 
 function exito(r, pedido){
@@ -685,9 +824,15 @@ function exito(r, pedido){
     wa = '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/'+encodeURIComponent(CFG.whatsapp)+'?text='+encodeURIComponent(t)+'">Avisar por WhatsApp</a><div style="height:10px"></div>';
   }
   carrito = []; guardarCarrito();
+  if (r.codigoPago) {   // todo tiene precio: paga de una
+    CFG.pagar = r.numero; CFG.codigo = r.codigoPago; CFG.recien = true;
+    // si el celular recarga la página mientras está en el banco, vuelve a abrir este mismo pago
+    if (CON_API) try { history.replaceState(null, '', location.pathname + '?pagar=' + encodeURIComponent(r.numero) + '&c=' + encodeURIComponent(r.codigoPago)); } catch(e) {}
+    return abrirPago();
+  }
   abrirHoja('<div class="sh-body"><div class="done"><div class="check"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>'+
     '<h3>¡Pedido recibido!</h3><div class="num">'+esc(r.numero)+'</div>'+
-    '<p>'+r.productos+' productos · '+r.unidades+' unidades · pago: <b>'+esc(pedido.pago)+'</b><br>Te escribimos al '+esc(pedido.celular)+' '+(pedido.pago === 'Pago anticipado' ? 'con el valor total y el link para pagar.' : 'cuando esté listo, con el valor total. Lo pagas al recibirlo.')+'<br>Guarda este número por si preguntas por tu pedido.</p>'+
+    '<p>'+r.productos+' productos · '+r.unidades+' unidades · pago: <b>'+esc(pedido.pago)+'</b><br>Te escribimos al '+esc(pedido.celular)+' '+(pedido.pago === 'Pago anticipado' ? 'con el valor total y el link para pagar.' : 'cuando esté listo'+(r.completo && r.total ? '. Pagas <b>'+pesos(r.total)+'</b> al recibirlo.' : ', con el valor total. Lo pagas al recibirlo.'))+'<br>Guarda este número por si preguntas por tu pedido.</p>'+
     wa+'<button class="btn ghost" style="width:100%" onclick="cerrar()">Hacer otro pedido</button></div></div>');
 }
 

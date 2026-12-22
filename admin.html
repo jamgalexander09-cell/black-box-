@@ -186,6 +186,17 @@
   .kpi.top1{background:#0b0b0b;color:#fff}.kpi.top1 small,.kpi.top1 span{color:#c9c6bd}
   .kpi b span{font-size:inherit!important;color:inherit}.kpi.top1 b span{color:#fff}.kpi.top1 b .neg{color:#fca5a5!important}
   .neg{color:#dc2626!important}
+  .prd input,.prd select,.plink input{color:var(--ink)}.prd input::placeholder{color:#b9b6ad;font-weight:500}
+  .prdbar{position:sticky;top:8px;z-index:5}#prdEst b{display:block;font-size:15px}#prdEst small{color:var(--muted);font-size:12.5px}
+  #prdG:disabled{opacity:.55;cursor:default}
+  .plink{padding:0 18px 14px}.plink .in,.prd .in{margin-top:4px;padding:10px 12px;font-size:14.5px;width:100%}
+  .prd{border-top:1px solid var(--line);padding:14px 18px}.prd.off .prd1{opacity:.6}
+  .prd1{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px 130px;gap:10px}.prd .money{margin-top:4px}
+  .prd2{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--muted)}.prd2 .sp{flex:1}
+  .lk{border:0;background:none;font:inherit;font-weight:700;color:#8a6a1f;cursor:pointer;padding:6px 0;text-align:right}
+  .prdx{background:#faf9f6;border-radius:14px;padding:13px;margin-top:8px;display:grid;gap:10px}
+  .pex{display:grid;grid-template-columns:130px minmax(0,1fr) 120px 120px 120px 34px;gap:8px;align-items:end;border-bottom:1px dashed var(--line);padding-bottom:10px}.pex .exg{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.pex .exg:empty{display:none}
+  @media(max-width:760px){.prd1,.pex{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prd1 .nom,.pex .nom{grid-column:1/-1}.pex .m-x{justify-self:end}}
   .aviso{margin-top:16px;background:#faf6ea;border:1px solid #e9d9a8;border-radius:14px;padding:13px 16px;font-size:13.5px;color:#6b5420;display:flex;gap:12px;align-items:center;flex-wrap:wrap;line-height:1.45}
   .aviso div{flex:1;min-width:220px}
   .tw{overflow-x:auto}
@@ -309,7 +320,7 @@
         <button class="topbtn" onclick="salir()">Salir</button>
       </div>
       <div class="hello"><h1 id="saludo">Hola 👋</h1><p id="resumen">Cargando pedidos...</p>
-        <div class="nav"><button id="n-pedidos" class="on" onclick="ver('pedidos')">Pedidos</button><button id="n-negocio" onclick="ver('negocio')">Negocio</button><button id="n-clientes" onclick="ver('clientes')">Clientes</button><button id="n-gastos" onclick="ver('gastos')">Gastos</button></div></div>
+        <div class="nav"><button id="n-pedidos" class="on" onclick="ver('pedidos')">Pedidos</button><button id="n-productos" onclick="ver('productos')">Precios</button><button id="n-negocio" onclick="ver('negocio')">Negocio</button><button id="n-clientes" onclick="ver('clientes')">Clientes</button><button id="n-gastos" onclick="ver('gastos')">Gastos</button></div></div>
     </div>
   </div>
 
@@ -321,7 +332,7 @@
     <details class="shop" id="shop">
       <summary>
         <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9a24a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg></span>
-        <span><b>Lo que tengo que conseguir</b><small id="shopSub">Suma de los pedidos NUEVOS y EN PROCESO</small></span>
+        <span><b>Lo que tengo que conseguir</b><small id="shopSub">Nuevos y en proceso, sin los que faltan por pagar</small></span>
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6b6b" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
       </summary>
       <div id="shopBody"></div>
@@ -354,6 +365,11 @@
     </div>
 
     <div class="list" id="list"></div>
+  </div>
+
+  <div id="v-productos" class="hidden">
+    <div class="card prdbar"><div class="fil"><div id="prdEst"></div><span class="sp"></span><button class="btn main" id="prdG" onclick="guardarPrd(this)">Guardar cambios</button></div></div>
+    <div id="prdL"></div>
   </div>
 
   <div id="v-negocio" class="hidden">
@@ -546,7 +562,7 @@ function pintarKpis(){
     return '<div class="kpi" style="--c:'+k.c+'" onclick="kpiClick('+i+')"><small>'+k.l+'</small><b>'+k.v+'</b><span>'+k.s+'</span></div>';
   }).join('');
   pintarKpis.K = K;
-  var F = P.filter(function(p){ return faltaPago(p) && p.estado !== 'NUEVO'; });
+  var F = P.filter(function(p){ return faltaPago(p) && conTodo(p); });
   $('avPed').innerHTML = !cobroListo() ? '<div class="aviso"><div><b>¿Quieres que te paguen antes de entregar?</b> Pon tu QR o tu llave. Mientras tanto la tienda solo ofrece contraentrega.</div><button class="btn dark sm" onclick="abrirCobro()">Configurar cobro</button></div>'
     : F.length ? '<div class="aviso"><div><b>' + F.length + (F.length === 1 ? ' pedido espera' : ' pedidos esperan') + ' el pago del cliente</b> (' + plata(F.reduce(function(s,p){ return s + totalPed(p); }, 0)) + '): ' + F.map(function(p){ return esc(p.numero); }).join(', ') + '</div></div>' : '';
 }
@@ -564,6 +580,8 @@ function pintarTabs(){
   }).join('');
 }
 
+function conLink(s){ return esc(s).replace(/https?:\/\/[^\s<]+/g, function(u){ return '<a target="_blank" rel="noopener noreferrer" style="color:#8a6a1f;font-weight:700" href="' + u + '">ver diseño ↗</a>'; }); }
+function sinLink(s){ return String(s||'').replace(/https?:\/\/\S+/g, 'el del link'); }
 function descItem(i){ return [i.tipo, i.marca, i.modelo, i.color].filter(Boolean).join(' · '); }
 
 /* Suma lo que hay que conseguir: misma categoría + tipo + modelo + color = una línea */
@@ -571,8 +589,9 @@ function compras(){
   var m = {};
   DATA.pedidos.forEach(function(p){
     if (p.estado !== 'NUEVO' && p.estado !== 'EN PROCESO') return;
+    if (faltaPago(p) && conTodo(p)) return;   // no compres mercancía de un pedido que no han pagado
     p.items.forEach(function(i){
-      var key = [i.categoria, i.tipo, i.marca, i.modelo, i.color, i.categoria==='Otra cosa'?i.detalle:''].join('|').toLowerCase();
+      var key = [i.categoria, i.tipo, i.marca, i.modelo, i.color, i.categoria==='Otra cosa'||/^Diseño: /.test(i.detalle||'')?i.detalle:''].join('|').toLowerCase();
       if (!m[key]) m[key] = {cat:i.categoria, desc: descItem(i) || i.detalle, n:0, peds:[]};
       m[key].n += i.cantidad;
       if (m[key].peds.indexOf(p.numero) < 0) m[key].peds.push(p.numero);
@@ -603,7 +622,7 @@ function pintarLista(){
     return '<article class="ped'+(p.estado==='NUEVO'?' nuevo':'')+'" style="--c:'+c+'">'+
       '<div class="ph"><div><div class="num">'+esc(p.numero)+'</div><div class="who"><b>'+esc(p.cliente)+'</b>'+(p.area?' · '+esc(p.area):'')+'</div></div><span class="pill">'+esc(p.estado)+'</span></div>'+
       '<div class="items">'+p.items.map(function(i){
-        return '<div class="it'+(i.ok?' ok':'')+'"><span class="q">'+(i.ok?'✓':i.cantidad)+'</span><div style="flex:1"><b>'+(i.ok?i.cantidad+' × ':'')+esc(i.categoria)+'</b><small>'+esc(descItem(i))+(i.detalle?(descItem(i)?' — ':'')+esc(i.detalle):'')+'</small></div>'+
+        return '<div class="it'+(i.ok?' ok':'')+'"><span class="q">'+(i.ok?'✓':i.cantidad)+'</span><div style="flex:1"><b>'+(i.ok?i.cantidad+' × ':'')+esc(i.categoria)+'</b><small>'+esc(descItem(i))+(i.detalle?(descItem(i)?' — ':'')+conLink(i.detalle):'')+'</small></div>'+
           (i.valor!==null&&i.valor!==undefined?'<span class="val">'+plata(i.valor)+'</span>':'')+'</div>';
       }).join('')+'</div>'+
       (p.nota?'<div class="note">📝 '+esc(p.nota)+'</div>':'')+
@@ -620,9 +639,11 @@ function acciones(p){
   var n = '\'' + p.numero + '\'';
   var imp = '<button class="btn ghost sm" onclick="imprimir([' + n + '])" title="Imprimir">🖨</button>';
   var cancelar = '<button class="btn sm cancel" onclick="preguntarCancelar(' + n + ')">Cancelar</button>';
-  if (p.estado === 'NUEVO')
+  if (p.estado === 'NUEVO' && conTodo(p) && p.pago === ENTREGA)   // la lista de precios ya le puso el valor
+    return '<button class="btn sm paso" onclick="estado(' + n + ',\'EN PROCESO\')">Empezar →</button><button class="btn ghost sm" onclick="organizar(' + n + ',\'valores\')">Cambiar valor</button>' + cancelar + imp;
+  if (p.estado === 'NUEVO' && !(conTodo(p) && faltaPago(p)))
     return '<button class="btn sm paso" onclick="organizar(' + n + ',\'valores\')">$ Poner valores →</button>' + cancelar + imp;
-  if (p.estado !== 'NUEVO' && faltaPago(p))   // pago anticipado: no se empaca hasta ver la plata
+  if (faltaPago(p))   // pago anticipado: no se empaca hasta ver la plata
     return '<button class="btn sm paso" onclick="mensajeCobro(' + n + ')">📲 Cobrar</button><button class="btn sm entregar" onclick="preguntarPago(' + n + ')">✓ Ya pagó</button>' +
       '<button class="btn ghost sm" onclick="organizar(' + n + ',\'valores\')">Cambiar</button>' + cancelar + imp;
   if (p.estado === 'EN PROCESO')
@@ -702,7 +723,7 @@ function organizar(numero, modo){
     var v = ORG.items[k].valor;
     h += '<div class="ck' + (emp ? '' : ' sinck') + '" id="ck'+k+'">' +
       (emp ? '<input type="checkbox" '+(ORG.items[k].ok?'checked':'')+' onchange="ORG.items['+k+'].ok=this.checked;pintarOrg()">' : '') +
-      '<div><b>'+i.cantidad+' × '+esc(i.categoria)+'</b><small>'+esc(d)+'</small></div>'+
+      '<div><b>'+i.cantidad+' × '+esc(i.categoria)+'</b><small>'+conLink(d)+'</small></div>'+
       (emp ? '<div class="money-w" style="text-align:right;font-weight:800">' + plata(v) + '<div class="unit" id="un'+k+'"></div></div>'
            : '<div class="money-w"><span class="lb">Lo vendes en</span><div class="money"><span>$</span><input inputmode="numeric" placeholder="Valor" value="'+(v!==null?Number(v).toLocaleString('es-CO'):'')+'" oninput="valorLinea('+k+',this)"></div><div class="unit" id="un'+k+'"></div></div>'+
              '<div class="money-w"><span class="lb">Te costó</span><div class="money"><span>$</span><input inputmode="numeric" placeholder="Costo" id="co'+k+'" value="'+(ORG.items[k].costo!==null?Number(ORG.items[k].costo).toLocaleString('es-CO'):'')+'" oninput="costoLinea('+k+')"></div></div>'+
@@ -801,7 +822,7 @@ function textoMensaje(p){
            'Tu pedido *' + p.numero + '* de *' + CFG.negocio + '* ya está listo ✅', ''];
   p.items.forEach(function(i){
     var d = [i.tipo, [i.marca === 'iPhone' ? '' : i.marca, i.modelo, i.color].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    L.push('• ' + i.cantidad + ' × ' + i.categoria + (d ? ' (' + d + ')' : '') + (i.detalle ? ' — ' + i.detalle : '') +
+    L.push('• ' + i.cantidad + ' × ' + i.categoria + (d ? ' (' + d + ')' : '') + (i.detalle ? ' — ' + sinLink(i.detalle) : '') +
            (completo ? ' → ' + plata(i.valor) : ''));
   });
   L.push('');
@@ -897,7 +918,7 @@ function ticket(p){
     '<table class="rc-t"><tr><th>#</th><th>Descripción</th><th style="text-align:center">Cant.</th><th style="text-align:right">Vr. unitario</th><th style="text-align:right">Total</th></tr>'+
     p.items.map(function(i,n){
       var d = [i.marca,i.modelo,i.color].filter(Boolean).join(' · ');
-      return '<tr><td class="ix">'+(n+1)+'</td><td><b>'+esc(i.categoria)+(i.tipo?' — '+esc(i.tipo):'')+'</b>'+(d?'<small>'+esc(d)+'</small>':'')+(i.detalle?'<small>'+esc(i.detalle)+'</small>':'')+'</td>'+
+      return '<tr><td class="ix">'+(n+1)+'</td><td><b>'+esc(i.categoria)+(i.tipo?' — '+esc(i.tipo):'')+'</b>'+(d?'<small>'+esc(d)+'</small>':'')+(i.detalle?'<small>'+esc(sinLink(i.detalle))+'</small>':'')+'</td>'+
         '<td class="ct">'+i.cantidad+'</td>'+
         (tiene(i)?'<td class="vr v">'+plata(i.valor/(i.cantidad||1))+'</td><td class="vr v"><b>'+plata(i.valor)+'</b></td>'
                  :'<td class="vr">$ ________</td><td class="vr">$ ________</td>')+'</tr>';
@@ -979,6 +1000,7 @@ function imprimirCompras(){
 
 /* =================== PAGO ANTICIPADO (QR / llave) =================== */
 var ANTES = 'Pago anticipado', ENTREGA = 'Contraentrega';
+function conTodo(p){ return p.items.length > 0 && p.items.every(function(i){ return i.valor !== null && i.valor !== undefined; }); }
 function faltaPago(p){ return p.pago === ANTES && !p.pagado && p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO'; }
 function cobroListo(){ var c = DATA.cobro || {}; return !!(c.whatsapp && (c.tieneQr || c.llave)); }
 function mensajeCobro(numero){
@@ -1042,17 +1064,126 @@ function guardarCob(b){
   enviar(b, 'guardarCobro', [c], '✓ Listo: ya puedes cobrar por adelantado');
 }
 
+/* =================== PRODUCTOS Y PRECIOS ===================
+   PRD es la copia que se está editando; solo se manda al servidor con "Guardar cambios".
+   Mientras haya cambios sin guardar, la actualización de cada minuto no la toca. */
+var PRD = null, prdSucio = false, prdAbierto = {}, prdCosto = false;
+var CATALOGO = '(catálogo)', CON_CEL = ['Vidrios','Estuches'];
+var MARCAS = ['iPhone','Samsung','Xiaomi / Redmi / Poco','Motorola','Huawei','Honor','Oppo','Realme','Tecno','Infinix','Vivo','ZTE'];
+/* Lista de arranque: nombres sugeridos SIN precio. Se cambian al gusto. */
+var ARRANQUE = {
+  'Vidrios':[['Vidrio normal','Transparente, el básico'],['Vidrio completo 9D','Borde negro, tapa toda la pantalla'],['Antiespía','El de al lado no ve tu pantalla'],['Cerámico mate','Flexible y sin reflejos'],['Vidrio para la cámara','Protege los lentes de atrás']],
+  'Estuches':[['Transparente','Se ve el color del celular'],['Transparente con imán (MagSafe)','Para cargador o soporte magnético'],['Silicona','De color, suave al tacto'],['Antigolpes','Esquinas reforzadas'],['Con diseño','Dibujos y estampados']],
+  'Cargadores':[['Cargador completo','Cabezal y cable'],['Cargador completo carga rápida','Cabezal y cable, carga más rápido'],['Solo cabezal','Lo que va a la pared'],['Solo cable','Sin cabezal'],['Cargador para el carro','Va en el encendedor'],['Batería portátil (power bank)','Carga sin enchufe']],
+  'Audífonos':[['Inalámbricos con estuche','Pequeños, van en el oído'],['De cable','Se conectan al celular'],['De diadema','Grandes, cubren la oreja']],
+  'Parlantes':[['Parlante pequeño','Para llevar en el bolso'],['Parlante mediano','Para la casa'],['Parlante grande','Para fiestas']]
+};
+function armarPrd(){
+  var L = DATA.precios || [];
+  PRD = CFG.catsVenta.filter(function(c){ return c !== 'Otra cosa'; }).map(function(c){
+    var g = {cat:c, link:'', items:[]}, mias = L.filter(function(r){ return r.categoria === c; });
+    if (!L.length) g.items = (ARRANQUE[c]||[]).map(function(a){ return {tipo:a[0], desc:a[1], precio:null, costo:null, estado:'SI', link:'', ex:[]}; });
+    mias.forEach(function(r){
+      if (r.tipo === CATALOGO) { g.link = r.link || ''; return; }
+      var it = g.items.filter(function(x){ return x.tipo === r.tipo; })[0];
+      if (!it) g.items.push(it = {tipo:r.tipo, desc:'', precio:null, costo:null, estado:'SI', link:'', ex:[], falta:true});
+      if (r.marca) it.ex.push({marca:r.marca, modelo:r.modelo, precio:r.precio, costo:r.costo, estado:r.estado});
+      else { it.desc = r.desc||''; it.precio = r.precio; it.costo = r.costo; it.estado = r.estado; it.link = r.link||''; }
+    });
+    return g;
+  });
+}
+function pintarProductos(){
+  if (prdSucio) return;         // no borrar lo que está escribiendo
+  if ($('v-productos').contains(document.activeElement) && PRD && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  armarPrd(); dibPrd();
+}
+function prdDe(c, i, e){ var it = PRD[c].items[i]; return e === undefined || e === null ? it : it.ex[e]; }
+function pSet(c, i, e, k, inp){
+  var o = prdDe(c, i, e), plataK = k === 'precio' || k === 'costo';
+  if (plataK) fmt(inp);
+  o[k] = plataK ? num(inp.value) : inp.value;
+  tocado();
+  var g = $('pg' + c + '_' + i + (e === null ? '' : '_' + e)); if (g) g.innerHTML = o.precio ? txtGan(o.precio, o.costo) : '';
+}
+function tocado(){ prdSucio = true; estPrd(); }
+function estPrd(){
+  var sin = 0, n = 0;
+  PRD.forEach(function(g){ g.items.forEach(function(i){ if (i.estado === 'NO') return; n++; if (!i.precio && !i.ex.some(function(e){ return e.precio; })) sin++; }); });
+  $('prdEst').innerHTML = '<b>' + n + ' productos en la tienda</b><small>' + (sin ? sin + ' sin precio: esos se cotizan, el cliente no puede pagar de una' : 'Todos con precio') + '</small>';
+  $('prdG').disabled = !prdSucio && !!(DATA.precios||[]).length;
+  $('prdG').textContent = prdSucio ? 'Guardar cambios' : (DATA.precios||[]).length ? 'Todo guardado' : 'Guardar lista';
+}
+function opEst(s){ return [['SI','A la venta'],['AGOTADO','Agotado'],['NO','Escondido']].map(function(x){ return '<option value="' + x[0] + '"' + (x[0] === s ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); }
+function cajaPlata(tit, val, on){ return '<label class="lb">' + tit + '<div class="money"><span>$</span><input inputmode="numeric" value="' + (val ? Number(val).toLocaleString('es-CO') : '') + '" placeholder="0" oninput="' + on + '"></div></label>'; }
+function dibPrd(){
+  $('prdL').innerHTML = PRD.map(function(g, c){
+    return '<div class="card"><div class="c-head"><div><b>' + esc(g.cat) + '</b><small>' + (g.cat === 'Estuches' ? 'El cliente ve tus diseños en el link, copia el que le gustó y lo pega en el pedido' : 'Así como lo escribas lo lee el cliente') + '</small></div></div>' +
+      '<div class="plink"><label class="lb">' + (g.cat === 'Estuches' ? 'Link donde están todos los diseños (WhatsApp, Instagram, Drive, tu proveedor...)' : 'Link con fotos o videos de ' + esc(g.cat.toLowerCase()) + ' (opcional)') +
+      '<input class="in" type="url" maxlength="500" placeholder="https://..." value="' + esc(g.link) + '" oninput="PRD[' + c + '].link=this.value.trim();tocado()"></label></div>' +
+      g.items.map(function(it, i){
+        var a = c + ',' + i + ',null,', id = c + '_' + i, ab = prdAbierto[id];
+        return '<div class="prd' + (it.estado !== 'SI' ? ' off' : '') + '">' +
+          '<div class="prd1"><label class="lb nom">Nombre que ve el cliente<input class="in" maxlength="50" placeholder="Ej: Antiespía" value="' + esc(it.tipo) + '" oninput="pSet(' + a + '\'tipo\',this)"></label>' +
+            cajaPlata('Precio', it.precio, 'pSet(' + a + '\'precio\',this)') + cajaPlata('Te cuesta', it.costo, 'pSet(' + a + '\'costo\',this)') +
+            '<label class="lb">Estado<select class="in" onchange="pSet(' + a + '\'estado\',this);dibPrd()">' + opEst(it.estado) + '</select></label></div>' +
+          '<div class="prd2"><span id="pg' + id + '">' + (it.precio ? txtGan(it.precio, it.costo) : '') + '</span><span class="sp"></span>' +
+            '<button class="lk" onclick="prdAbierto[\'' + id + '\']=' + !ab + ';dibPrd()">' + (ab ? 'Ocultar' : 'Descripción' + (CON_CEL.indexOf(g.cat) >= 0 ? ', foto y precio por modelo' : ' y foto') + (it.ex.length ? ' (' + it.ex.length + ')' : '')) + '</button></div>' +
+          (ab ? '<div class="prdx"><label class="lb">Explícalo en pocas palabras<input class="in" maxlength="90" placeholder="Ej: El de al lado no ve tu pantalla" value="' + esc(it.desc) + '" oninput="pSet(' + a + '\'desc\',this)"></label>' +
+            '<label class="lb">Link de la foto o el video (opcional)<input class="in" type="url" maxlength="500" placeholder="https://..." value="' + esc(it.link) + '" oninput="pSet(' + a + '\'link\',this)"></label>' +
+            (CON_CEL.indexOf(g.cat) < 0 ? '' : '<div class="m-lbl" style="margin-top:12px">Si para algún celular vale distinto</div>' +
+              it.ex.map(function(x, e){ var b = c + ',' + i + ',' + e + ',';
+                return '<div class="pex"><label class="lb">Marca<select class="in" onchange="pSet(' + b + '\'marca\',this)">' + opcs(MARCAS, x.marca) + '</select></label>' +
+                  '<label class="lb nom">Modelos, separados por coma<input class="in" maxlength="200" placeholder="Vacío = todos los de esa marca" value="' + esc(x.modelo) + '" oninput="pSet(' + b + '\'modelo\',this)"></label>' +
+                  cajaPlata('Precio', x.precio, 'pSet(' + b + '\'precio\',this)') + cajaPlata('Te cuesta', x.costo, 'pSet(' + b + '\'costo\',this)') +
+                  '<label class="lb">Estado<select class="in" onchange="pSet(' + b + '\'estado\',this)">' + opEst(x.estado).replace('Escondido', 'No lo vendo') + '</select></label>' +
+                  '<button class="m-x" aria-label="Quitar" onclick="PRD[' + c + '].items[' + i + '].ex.splice(' + e + ',1);tocado();dibPrd()">✕</button><span class="exg" id="pg' + id + '_' + e + '">' + (x.precio ? txtGan(x.precio, x.costo) : '') + '</span></div>'; }).join('') +
+              '<button class="btn ghost sm" onclick="PRD[' + c + '].items[' + i + '].ex.push({marca:MARCAS[0],modelo:\'\',precio:null,costo:null,estado:\'SI\'});tocado();dibPrd()">+ Otro precio para un celular</button>') +
+            '<button class="btn sm cancel" style="margin-left:auto;display:block;margin-top:10px" onclick="quitarPrd(' + c + ',' + i + ')">Borrar este producto</button></div>' : '') +
+        '</div>';
+      }).join('') +
+      '<div style="padding:14px 18px"><button class="btn ghost sm" onclick="PRD[' + c + '].items.push({tipo:\'\',desc:\'\',precio:null,costo:null,estado:\'SI\',link:\'\',ex:[]});prdAbierto[\'' + c + '_' + g.items.length + '\']=true;tocado();dibPrd()">+ Agregar producto</button></div></div>';
+  }).join('');
+  estPrd();
+}
+function quitarPrd(c, i){
+  var it = PRD[c].items[i], ya = function(){ PRD[c].items.splice(i, 1); prdAbierto = {}; tocado(); dibPrd(); };
+  if (!it.tipo && !it.precio) return ya();
+  preguntar('¿Borrar ' + esc(it.tipo || 'este producto') + '?', 'Si solo se te acabó, mejor ponlo <b>Agotado</b> o <b>Escondido</b> y no pierdes el precio. Los pedidos ya hechos no cambian.', 'Sí, borrar', 'cancel', ya);
+}
+function guardarPrd(b){
+  var L = [], mal = '';
+  PRD.forEach(function(g){
+    if (g.link) L.push({categoria:g.cat, tipo:CATALOGO, marca:'', modelo:'', link:g.link});
+    g.items.forEach(function(it){
+      if (!it.tipo.trim()) { if (it.precio || it.desc || it.ex.length) mal = mal || 'Hay un producto sin nombre en ' + g.cat; return; }
+      if (it.precio && it.costo && it.costo > it.precio) mal = mal || it.tipo + ' cuesta más de lo que lo vendes';
+      L.push({categoria:g.cat, tipo:it.tipo.trim(), marca:'', modelo:'', precio:it.precio, costo:it.costo, estado:it.estado, desc:it.desc, link:it.link.trim()});
+      it.ex.forEach(function(x){
+        if (x.estado === 'SI' && !x.precio) mal = mal || 'Falta un precio por modelo en ' + it.tipo;
+        L.push({categoria:g.cat, tipo:it.tipo.trim(), marca:x.marca, modelo:x.modelo.trim(), precio:x.precio, costo:x.costo, estado:x.estado});
+      });
+    });
+  });
+  if (mal) return toast(mal);
+  b.disabled = true; b.textContent = 'Guardando...';
+  srv('guardarPrecios', [CLAVE, L], function(){ prdSucio = false; DATA.precios = L; estPrd(); toast('✓ Guardado: la tienda ya muestra estos precios'); cargar(); },
+    function(m){ estPrd(); toast('No se pudo: ' + m); });
+}
+window.addEventListener('beforeunload', function(e){ if (prdSucio) { e.preventDefault(); e.returnValue = ''; } });
+
 /* =================== VISTAS =================== */
 var vista = 'pedidos', verProd = 'cat';
 function ver(v){
   vista = v;
-  ['pedidos','negocio','clientes','gastos'].forEach(function(x){ $('v-'+x).classList.toggle('hidden', x !== v); $('n-'+x).classList.toggle('on', x === v); });
+  ['pedidos','productos','negocio','clientes','gastos'].forEach(function(x){ $('v-'+x).classList.toggle('hidden', x !== v); $('n-'+x).classList.toggle('on', x === v); });
   pintarVista();
 }
 function pintarVista(){
   if (vista === 'negocio') pintarNegocio();
   if (vista === 'clientes') pintarClientes();
   if (vista === 'gastos') pintarGastos();
+  if (vista === 'productos') pintarProductos();
 }
 
 /* =================== CUENTAS DEL NEGOCIO ===================
@@ -1434,8 +1565,9 @@ function demo(fn, args, ok, fail){
     demo.g = [{id:'a1',dia:aIso(hace(2)),categoria:'Domicilio / transporte',concepto:'Domicilio recoger mercancía',valor:12000},{id:'a2',dia:aIso(hace(36)),categoria:'Empaque',concepto:'Bolsas y stickers',valor:18000}];
   }
   if (fn === 'guardarCobro') { var cq = args[1].qr; if (cq !== undefined) demo.qr = cq; demo.cob = {llave:args[1].llave, titular:args[1].titular, whatsapp:'57'+args[1].whatsapp.replace(/\D/g,'').slice(-10), tieneQr:!!demo.qr}; return ok({ok:true}); }
+  if (fn === 'guardarPrecios') { demo.pre = args[1]; return ok({ok:true}); }
   if (fn === 'verQr') return ok({qr:demo.qr});
-  if (fn === 'confirmarPago') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pagado = '22/12/2026 10:00'; p.linkPago = ''; } }); return ok({ok:true}); }
+  if (fn === 'confirmarPago') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pagado = '22/12/2026 10:00'; if (p.estado === 'NUEVO') p.estado = 'EN PROCESO'; p.linkPago = ''; } }); return ok({ok:true}); }
   if (fn === 'cambiarEstado' && args[3]) DEMO.forEach(function(p){ if (p.numero===args[1]) p.pago = args[3]; });
   var dp = DEMO.filter(function(p){ return p.numero === args[1]; })[0];
   if (fn === 'guardarCostos') { args[2].forEach(function(c,k){ dp.items[k].costo = c; }); return ok({ok:true}); }
@@ -1447,7 +1579,7 @@ function demo(fn, args, ok, fail){
     DEMO.push({numero:nn, fecha:v.dia, dia:v.dia, diaVenta:v.dia, ts:deIso(v.dia).getTime(), cliente:v.cliente, area:v.area, celular:v.celular, nota:'', estado:'ENTREGADO', pago:v.pago, descuento:v.descuento||0, items:v.items, unidades:v.items.reduce(function(s,i){return s+i.cantidad},0), conValor:v.items.length, empacados:v.items.length}); return ok({ok:true, numero:nn}); }
   DEMO.sort(function(a,b){ return b.ts - a.ts; });
   DEMO.forEach(function(p){ if (p.numero==='P-0002') p.opinion = 5; if (p.estado==='ENTREGADO' && !p.opinion) p.linkOpinion = 'https://TU-USUARIO.github.io/black-box-store/?opinar='+p.numero+'&c=demo1234'; });
-  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), gastos:JSON.parse(JSON.stringify(demo.g)), cobro:demo.cob, hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
+  if (fn === 'listarPedidos') return ok({pedidos:JSON.parse(JSON.stringify(DEMO)), gastos:JSON.parse(JSON.stringify(demo.g)), cobro:demo.cob, precios:demo.pre||[], hoy:(function(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')})(new Date()), actualizado:new Date().toTimeString().slice(0,5), opiniones:[{numero:'P-0002',cliente:'Sara Pérez',estrellas:5,comentario:'Los audífonos llegaron rapidísimo, súper bien.',fecha:'13/12/2026',visible:true}]});
   if (fn === 'guardarValores') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.pago=args[2].pago; p.descuento=args[2].descuento; args[2].items.forEach(function(it,k){ p.items[k].valor=it.valor; p.items[k].costo=it.costo; p.items[k].ok=it.ok; }); } });  var lk = args[2].pago===ANTES ? 'https://TU-USUARIO.github.io/black-box-store/?pagar='+args[1]+'&c=demo1234' : ''; DEMO.forEach(function(p){ if (p.numero===args[1]) p.linkPago = lk; }); return ok({ok:true, linkPago:lk}); }
   if ((fn === 'cambiarEstado' || fn === 'guardarValores') && DEMO.some(function(p){ return p.numero===args[1] && (p.estado==='ENTREGADO' || p.estado==='CANCELADO'); })) return fail('El pedido ' + args[1] + ' ya está cerrado y no se puede modificar.');
   if (fn === 'cambiarEstado') { DEMO.forEach(function(p){ if (p.numero===args[1]) { p.estado=args[2]; if (args[2]==='ENTREGADO') p.diaVenta=aIso(new Date()); } }); return ok({ok:true, linkOpinion: args[2]==='ENTREGADO' ? 'https://TU-USUARIO.github.io/black-box-store/?opinar='+args[1]+'&c=demo1234' : undefined}); }
